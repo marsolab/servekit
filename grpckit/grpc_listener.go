@@ -17,6 +17,8 @@ import (
 const (
 	// shutdownTimeout represents server default shutdown timeout.
 	shutdownTimeout = 5 * time.Second
+
+	logKeyAddress = "address"
 )
 
 // Option implements functional options pattern for the ListenerGRPC type.
@@ -108,7 +110,7 @@ func (l *ListenerGRPC) Serve(ctx context.Context) error {
 
 	g.Go(func() error {
 		l.logger.Info("gRPC listener started to listen",
-			slog.String("address", l.listener.Addr().String()),
+			slog.String(logKeyAddress, l.listener.Addr().String()),
 		)
 
 		if err := l.server.Serve(l.listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
@@ -120,7 +122,7 @@ func (l *ListenerGRPC) Serve(ctx context.Context) error {
 
 	if err := g.Wait(); err != nil {
 		l.logger.Error("gRPC listener failed to serve",
-			slog.String("address", l.listener.Addr().String()),
+			slog.String(logKeyAddress, l.listener.Addr().String()),
 			slog.String("error", err.Error()),
 		)
 
@@ -139,7 +141,7 @@ func (l *ListenerGRPC) handleShutdown(ctx context.Context) error {
 	<-ctx.Done()
 
 	l.logger.Info("Shutting down the gRPC listener",
-		slog.String("address", l.listener.Addr().String()),
+		slog.String(logKeyAddress, l.listener.Addr().String()),
 	)
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
@@ -155,7 +157,7 @@ func (l *ListenerGRPC) handleShutdown(ctx context.Context) error {
 	select {
 	case <-done:
 		l.logger.Info("gRPC server gracefully stopped",
-			slog.String("address", l.listener.Addr().String()),
+			slog.String(logKeyAddress, l.listener.Addr().String()),
 		)
 
 		return nil
@@ -167,14 +169,14 @@ func (l *ListenerGRPC) handleShutdown(ctx context.Context) error {
 		}
 
 		l.logger.Warn("gRPC server graceful shutdown timeout exceeded, forcing stop",
-			slog.String("address", l.listener.Addr().String()),
+			slog.String(logKeyAddress, l.listener.Addr().String()),
 			slog.Duration("timeout", shutdownTimeout),
 		)
 
 		l.server.Stop()
 
 		l.logger.Error("Failed to shutdown the gRPC listener gracefully",
-			slog.String("address", l.listener.Addr().String()),
+			slog.String(logKeyAddress, l.listener.Addr().String()),
 			slog.String("error", shutdownErr.Error()),
 		)
 

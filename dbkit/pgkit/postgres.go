@@ -60,13 +60,11 @@ func (c *Conn) Health(ctx context.Context) error {
 // If it is, it returns the error wrapped with the appropriate error from errkit package.
 // Otherwise, it returns false and the original error.
 func PgError(err error) (bool, error) {
-	var pgErr *pgconn.PgError
-
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, errkit.ErrNotFound
 	}
 
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
 		case "02000":
 			return true, fmt.Errorf("postgres: %w: %s", errkit.ErrNotFound, pgErr.Detail)
@@ -75,7 +73,7 @@ func PgError(err error) (bool, error) {
 			return true, fmt.Errorf("postgres: %w: %s", errkit.ErrAlreadyExists, pgErr.Detail)
 
 		default:
-			return true, errkit.Error("postgres: " + pgErr.Error())
+			return true, "postgres: " + errkit.Error(pgErr.Error())
 		}
 	}
 

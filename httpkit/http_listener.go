@@ -41,6 +41,7 @@ const (
 	shutdownTimeout = 5 * time.Second
 
 	logKeyAddress = "address"
+	rootRoute     = "/"
 )
 
 // ListenerOptionConstraint represents a constraint for generic types
@@ -298,7 +299,7 @@ func (l *ListenerHTTP) MountGroup(route string, fn func(r chi.Router)) {
 func (l *ListenerHTTP) Mount(route string, handler http.Handler, middlewares ...Middleware) {
 	l.router.Route(route, func(r chi.Router) {
 		r.Use(middlewares...)
-		r.Mount("/", handler)
+		r.Mount(rootRoute, handler)
 	})
 }
 
@@ -370,10 +371,11 @@ func (l *ListenerHTTP) healthCheckHandler(w http.ResponseWriter, r *http.Request
 
 func (l *ListenerHTTP) healthCheckHandlerJSON(w http.ResponseWriter, r *http.Request) {
 	if err := l.health.Health(r.Context()); err != nil {
-		if encodeErr := json.NewEncoder(w).Encode(map[string]string{
+		encodeErr := json.NewEncoder(w).Encode(map[string]string{
 			"status":  "503 Service Unavailable",
 			"message": "Service is temporarily unavailable. Please try again later.",
-		}); encodeErr != nil {
+		})
+		if encodeErr != nil {
 			ctxkit.GetLogErrHook(r.Context())(errors.Join(err, encodeErr))
 
 			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -390,10 +392,11 @@ func (l *ListenerHTTP) healthCheckHandlerJSON(w http.ResponseWriter, r *http.Req
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 
-	if err := json.NewEncoder(w).Encode(map[string]string{
+	err := json.NewEncoder(w).Encode(map[string]string{
 		"status":  "200 OK",
 		"message": "Service is healthy",
-	}); err != nil {
+	})
+	if err != nil {
 		ctxkit.GetLogErrHook(r.Context())(err)
 
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -601,23 +604,23 @@ func (l *ListenerHTTP) configureHealth(cfg ListenerConfig) error {
 
 		switch cfg.health.healthReport {
 		case healthReportJSON:
-			health.Get("/", l.healthCheckHandlerJSON)
-			health.Head("/", l.healthCheckHandler)
+			health.Get(rootRoute, l.healthCheckHandlerJSON)
+			health.Head(rootRoute, l.healthCheckHandler)
 
 		case healthReportHTML:
-			health.Get("/", l.healthCheckHandlerHTML)
-			health.Head("/", l.healthCheckHandler)
+			health.Get(rootRoute, l.healthCheckHandlerHTML)
+			health.Head(rootRoute, l.healthCheckHandler)
 
 		case healthReportNone:
-			health.Get("/", l.healthCheckHandler)
-			health.Head("/", l.healthCheckHandler)
+			health.Get(rootRoute, l.healthCheckHandler)
+			health.Head(rootRoute, l.healthCheckHandler)
 
 		default:
 			l.logger.Warn("Unknown health report format, using plain handler",
 				slog.Int("health_report", int(cfg.health.healthReport)),
 			)
-			health.Get("/", l.healthCheckHandler)
-			health.Head("/", l.healthCheckHandler)
+			health.Get(rootRoute, l.healthCheckHandler)
+			health.Head(rootRoute, l.healthCheckHandler)
 		}
 	})
 
@@ -650,7 +653,7 @@ func (l *ListenerHTTP) configureMetrics(cfg ListenerConfig) error {
 			metrics.Use(MetricsMiddleware())
 		}
 
-		metrics.Get("/", l.metricsHandler)
+		metrics.Get(rootRoute, l.metricsHandler)
 	})
 
 	return nil
@@ -676,7 +679,7 @@ func (l *ListenerHTTP) configureProfiler(cfg ListenerConfig) error {
 				profiler.Use(NoAccessLogMiddleware())
 			}
 
-			profiler.Mount("/", middleware.Profiler())
+			profiler.Mount(rootRoute, middleware.Profiler())
 		})
 	}
 

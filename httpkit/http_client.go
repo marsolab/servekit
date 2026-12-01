@@ -393,19 +393,16 @@ func (t *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 		if doErr != nil {
 			// If the error is marked as non-retryable (e.g. CheckRedirect
 			// rejection), surface the underlying error without replaying.
-			var nonRetry *nonRetryableError
-			if errors.As(doErr, &nonRetry) {
+			if nonRetry, ok := errors.AsType[*nonRetryableError](doErr); ok {
 				return nil, nonRetry.err
 			}
 
 			// If the circuit breaker is open, stop retrying immediately.
-			var cbErr circuit.Error
-			if errors.As(doErr, &cbErr) {
+			if _, ok := errors.AsType[circuit.Error](doErr); ok {
 				return nil, doErr
 			}
 
-			var urlErr *url.Error
-			if errors.As(doErr, &urlErr) {
+			if urlErr, ok := errors.AsType[*url.Error](doErr); ok {
 				// If the error was occurred due to too many redirects
 				// then we should not do the retry.
 				if redirectsErrRegExp.MatchString(urlErr.Error()) {
@@ -420,8 +417,7 @@ func (t *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 
 				// if the error is related to TLS certificate
 				// authority then we should not do the retry.
-				var authorityErr x509.UnknownAuthorityError
-				if errors.As(urlErr.Err, &authorityErr) {
+				if _, ok := errors.AsType[x509.UnknownAuthorityError](urlErr.Err); ok {
 					return nil, urlErr
 				}
 			}
