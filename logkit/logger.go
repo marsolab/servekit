@@ -28,19 +28,18 @@ func ParseLevel(lvl string) (slog.Level, error) {
 		return slog.LevelInfo, ErrParseLevel
 	}
 
-	levels := map[string]slog.Level{
-		strings.ToLower(slog.LevelWarn.String()):  slog.LevelWarn,
-		strings.ToLower(slog.LevelError.String()): slog.LevelError,
-		strings.ToLower(slog.LevelInfo.String()):  slog.LevelInfo,
-		strings.ToLower(slog.LevelDebug.String()): slog.LevelDebug,
-	}
-
-	level, ok := levels[strings.ToLower(lvl)]
-	if !ok {
+	switch strings.ToLower(lvl) {
+	case "debug":
+		return slog.LevelDebug, nil
+	case "info":
+		return slog.LevelInfo, nil
+	case "warn":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
 		return slog.LevelInfo, fmt.Errorf("%s %w", lvl, ErrParseLevel)
 	}
-
-	return level, nil
 }
 
 // Options represents the configuration options for the logging library.

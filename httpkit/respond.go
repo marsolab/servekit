@@ -96,6 +96,10 @@ func WithStatus(code int) ResponseOption {
 // The headers are used to modify the headers of an HTTP response.
 func WithHeader(key, value string) ResponseOption {
 	return func(o *ResponseOptions) {
+		if o.headers == nil {
+			o.headers = make(http.Header)
+		}
+
 		o.headers.Add(key, value)
 	}
 }
@@ -118,11 +122,7 @@ type ResponseOptions struct {
 // NewResponseOptions returns a pointer to a new ResponseOptions object with
 // default values and applies the given options to it.
 func NewResponseOptions(w http.ResponseWriter, options ...ResponseOption) *ResponseOptions {
-	r := ResponseOptions{
-		statusCode:  0,
-		headers:     make(http.Header),
-		reportError: false,
-	}
+	var r ResponseOptions
 
 	for _, option := range options {
 		option(&r)

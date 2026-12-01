@@ -61,11 +61,13 @@ func TestMiniAppValidatorRejectsTamperingAndStaleData(t *testing.T) {
 	td.Require(t).CmpNoError(err)
 	authDate := time.Unix(1733509682, 0)
 
-	tests := map[string]struct {
+	type tcase struct {
 		raw     string
 		now     time.Time
 		wantErr error
-	}{
+	}
+
+	tests := map[string]tcase{
 		"tampered": {
 			raw:     strings.Replace(officialMiniAppData, "279058397", "279058398", 1),
 			now:     authDate.Add(time.Minute),
@@ -163,4 +165,14 @@ func httptestResponse(handler http.Handler, raw string) *httptest.ResponseRecord
 	handler.ServeHTTP(response, request)
 
 	return response
+}
+
+func BenchmarkMiniAppDataCheckString(b *testing.B) {
+	values, err := url.ParseQuery(officialMiniAppData)
+	if err != nil {
+		b.Fatal(err)
+	}
+	for b.Loop() {
+		miniAppDataCheckString(values, "hash", "signature")
+	}
 }

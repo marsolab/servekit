@@ -78,10 +78,12 @@ func TestClerkClient(t *testing.T) {
 	parts := strings.Split(valid, ".")
 	other := strings.Split(token("sess_other", "https://app.example", future), ".")
 	parts[2] = other[2]
-	for name, tc := range map[string]struct {
+	type tcase struct {
 		header string
 		status int
-	}{
+	}
+
+	for name, tc := range map[string]tcase{
 		"session":           {"Bearer " + valid, http.StatusNoContent},
 		"missing":           {"", http.StatusUnauthorized},
 		"bare token":        {valid, http.StatusUnauthorized},

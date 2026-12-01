@@ -7,12 +7,14 @@ import (
 )
 
 func TestConn_connString(t *testing.T) {
-	tests := map[string]struct {
+	type tcase struct {
 		conn Conn
 
 		want    string
 		wantErr error
-	}{
+	}
+
+	tests := map[string]tcase{
 		"PathOnly": {
 			conn:    Conn{path: "/path/to/db", accessMode: ReadWriteCreate, journalingMode: Delete},
 			want:    "file:/path/to/db?mode=rwc&_journal=DELETE",

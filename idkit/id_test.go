@@ -146,3 +146,9 @@ func TestParseXID(t *testing.T) {
 		td.Cmp(t, parsed, xid.ID{}, "Parsed XID from empty string should be zero value.")
 	})
 }
+
+func BenchmarkDigiCode(b *testing.B) {
+	for b.Loop() {
+		DigiCode()
+	}
+}

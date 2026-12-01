@@ -233,3 +233,9 @@ func TestErrParseLevel_Value(t *testing.T) {
 	// ErrParseLevel constant should have the expected message.
 	td.Cmp(t, ErrParseLevel.Error(), "string can't be parsed as Level, use: `error`, `warn`, `info`, `debug`")
 }
+
+func BenchmarkParseLevel(b *testing.B) {
+	for b.Loop() {
+		_, _ = ParseLevel("INFO")
+	}
+}

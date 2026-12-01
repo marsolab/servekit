@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -18,8 +17,8 @@ import (
 )
 
 const (
-	digiCodeMaxN = 9
-	digiCodeLen  = 6
+	digiCodeLen   = 6
+	digiCodeLimit = 1_000_000
 )
 
 // NewULID returns ULID identifier as string.
@@ -80,18 +79,12 @@ func ParseXID(id string) (xid.ID, error) {
 
 // DigiCode returns 6-digit code as a string.
 func DigiCode() string {
-	var b strings.Builder
-
-	for range digiCodeLen {
-		n, err := rand.Int(rand.Reader, big.NewInt(digiCodeMaxN+1))
-		if err != nil {
-			panic(fmt.Errorf("failed to generate random digit: %w", err))
-		}
-
-		b.WriteString(strconv.FormatInt(n.Int64(), 10))
+	n, err := rand.Int(rand.Reader, big.NewInt(digiCodeLimit))
+	if err != nil {
+		panic(fmt.Errorf("failed to generate random code: %w", err))
 	}
 
-	return b.String()
+	return fmt.Sprintf("%0*d", digiCodeLen, n.Int64())
 }
 
 // ValidateDigiCode validates code from DigiCode.

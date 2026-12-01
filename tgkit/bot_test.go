@@ -18,13 +18,15 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
+	type tcase struct {
 		token     string
 		options   []Option
 		wantError bool
 		wantErrIs error
 		mode      Mode
-	}{
+	}
+
+	tests := map[string]tcase{
 		"polling by default": {
 			token:   testBotToken,
 			options: []Option{WithSkipIdentityCheck()},
@@ -88,10 +90,12 @@ func TestNew(t *testing.T) {
 func TestWithWebhookValidatesSecretToken(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
+	type tcase struct {
 		secret    string
 		wantError bool
-	}{
+	}
+
+	tests := map[string]tcase{
 		"minimum length": {
 			secret: "a",
 		},

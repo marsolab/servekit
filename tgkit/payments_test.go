@@ -34,11 +34,13 @@ func TestValidateInvoice(t *testing.T) {
 		suggestedTipAmounts: []int{100, 200},
 	}
 
-	tests := map[string]struct {
+	type tcase struct {
 		invoice invoiceFields
 		kind    invoiceKind
 		wantErr error
-	}{
+	}
+
+	tests := map[string]tcase{
 		"valid Stars": {invoice: validStars},
 		"valid fiat":  {invoice: validFiat},
 		"empty title": {
@@ -205,11 +207,13 @@ func TestPaymentsCreateInvoiceLink(t *testing.T) {
 func TestPaymentsCheckoutAndRefundOperations(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
+	type tcase struct {
 		call       func(*Payments) error
 		path       string
 		wantValues map[string]string
-	}{
+	}
+
+	tests := map[string]tcase{
 		"approve checkout": {
 			call: func(payments *Payments) error {
 				return payments.ApprovePreCheckout(context.Background(), "checkout_123")
@@ -274,10 +278,12 @@ func TestPaymentsRejectInvalidOperationInput(t *testing.T) {
 	t.Parallel()
 
 	payments := &Payments{}
-	tests := map[string]struct {
+	type tcase struct {
 		call    func() error
 		wantErr error
-	}{
+	}
+
+	tests := map[string]tcase{
 		"approve without query": {
 			call:    func() error { return payments.ApprovePreCheckout(context.Background(), "") },
 			wantErr: ErrInvalidInvoice,
@@ -331,10 +337,12 @@ func TestPaymentFromUpdate(t *testing.T) {
 	t.Parallel()
 
 	expiresAt := time.Now().Add(MonthlySubscriptionPeriod).Truncate(time.Second)
-	tests := map[string]struct {
+	type tcase struct {
 		payment *models.SuccessfulPayment
 		kind    PaymentKind
-	}{
+	}
+
+	tests := map[string]tcase{
 		"one-time": {
 			payment: &models.SuccessfulPayment{TelegramPaymentChargeID: "one"},
 			kind:    PaymentOneTime,

@@ -478,3 +478,10 @@ func (m *mockTemplater) Template(_ context.Context, _ string) (*template.Templat
 
 	return m.tmpl, nil
 }
+
+func BenchmarkNewResponseOptions(b *testing.B) {
+	w := httptest.NewRecorder()
+	for b.Loop() {
+		NewResponseOptions(w)
+	}
+}

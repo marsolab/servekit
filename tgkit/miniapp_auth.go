@@ -309,26 +309,34 @@ func decodeMiniAppSignature(value string) ([]byte, error) {
 }
 
 func miniAppDataCheckString(values url.Values, excludedKeys ...string) string {
-	excluded := make(map[string]struct{}, len(excludedKeys))
-	for _, key := range excludedKeys {
-		excluded[key] = struct{}{}
-	}
-
 	keys := make([]string, 0, len(values))
+	size := 0
+
 	for key := range values {
-		if _, exclude := excluded[key]; !exclude {
-			keys = append(keys, key)
+		if slices.Contains(excludedKeys, key) {
+			continue
 		}
+
+		keys = append(keys, key)
+		size += len(key) + len(values.Get(key)) + 2 // Allow for '=' and a newline.
 	}
 
 	slices.Sort(keys)
 
-	fields := make([]string, 0, len(keys))
-	for _, key := range keys {
-		fields = append(fields, key+"="+values.Get(key))
+	var result strings.Builder
+	result.Grow(size)
+
+	for i, key := range keys {
+		if i > 0 {
+			result.WriteString("\n")
+		}
+
+		result.WriteString(key)
+		result.WriteString("=")
+		result.WriteString(values.Get(key))
 	}
 
-	return strings.Join(fields, "\n")
+	return result.String()
 }
 
 func decodeMiniAppInitData(

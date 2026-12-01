@@ -130,14 +130,16 @@ func TestMiniAppAnswerQuery(t *testing.T) {
 func TestMiniAppLink(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
+	type tcase struct {
 		username   string
 		shortName  string
 		startParam string
 		mode       MiniAppMode
 		want       string
 		wantErr    bool
-	}{
+	}
+
+	tests := map[string]tcase{
 		"main app": {
 			username: "@example_bot",
 			want:     "https://t.me/example_bot?startapp",

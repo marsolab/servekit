@@ -14,10 +14,12 @@ func TestBotChannelValidatesChatID(t *testing.T) {
 	t.Parallel()
 
 	bot := &Bot{}
-	tests := map[string]struct {
+	type tcase struct {
 		chatID  any
 		wantErr bool
-	}{
+	}
+
+	tests := map[string]tcase{
 		"numeric":          {chatID: int64(-100123)},
 		"username":         {chatID: "@channel"},
 		"empty username":   {chatID: " ", wantErr: true},
@@ -121,10 +123,12 @@ func TestChannelCreateInviteLink(t *testing.T) {
 func TestInviteLinkValidate(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]struct {
+	type tcase struct {
 		invite  InviteLink
 		wantErr bool
-	}{
+	}
+
+	tests := map[string]tcase{
 		"empty is valid": {},
 		"expiring limited link": {
 			invite: InviteLink{

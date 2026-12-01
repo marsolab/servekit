@@ -19,12 +19,14 @@ type mockConn struct {
 func (m *mockConn) Ping(_ context.Context) error { return m.pingErr }
 
 func TestWithAuth(t *testing.T) {
-	tests := map[string]struct {
+	type tcase struct {
 		database string
 		username string
 		password string
 		wantAuth clickhouse.Auth
-	}{
+	}
+
+	tests := map[string]tcase{
 		"all fields": {
 			database: "analytics",
 			username: "admin",
@@ -55,12 +57,14 @@ func TestWithAuth(t *testing.T) {
 }
 
 func TestWithConnectionPool(t *testing.T) {
-	tests := map[string]struct {
+	type tcase struct {
 		maxOpen  int
 		maxIdle  int
 		wantOpen int
 		wantIdle int
-	}{
+	}
+
+	tests := map[string]tcase{
 		"both positive": {
 			maxOpen:  100,
 			maxIdle:  50,
@@ -104,10 +108,12 @@ func TestWithConnectionPool(t *testing.T) {
 }
 
 func TestWithAsyncInsert(t *testing.T) {
-	tests := map[string]struct {
+	type tcase struct {
 		opts         []AsyncInsertOption
 		wantSettings clickhouse.Settings
-	}{
+	}
+
+	tests := map[string]tcase{
 		"all options": {
 			opts: []AsyncInsertOption{
 				WaitForInsert(),
