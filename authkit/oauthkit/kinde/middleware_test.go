@@ -30,9 +30,7 @@ func newMiddlewareTestEnv(t *testing.T) *middlewareTestEnv {
 	t.Helper()
 
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatalf("generate rsa key: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "generate rsa key")
 
 	kid := "mw-test-kid"
 	keyStore := jwtkit.KeyStore{
@@ -71,14 +69,10 @@ func newMiddlewareTestEnv(t *testing.T) *middlewareTestEnv {
 	t.Cleanup(oidcServer.Close)
 
 	client, err := NewClient(oidcServer.URL, "client-id", "client-secret")
-	if err != nil {
-		t.Fatalf("create client: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "create client")
 
 	signer, err := jwt.NewSignerRS(jwt.RS256, privateKey)
-	if err != nil {
-		t.Fatalf("create signer: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "create signer")
 
 	builder := jwt.NewBuilder(signer, jwt.WithKeyID(kid))
 
@@ -94,9 +88,7 @@ func (e *middlewareTestEnv) buildToken(t *testing.T, claims any) string {
 	t.Helper()
 
 	token, err := e.builder.Build(claims)
-	if err != nil {
-		t.Fatalf("build token: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "build token")
 
 	return token.String()
 }

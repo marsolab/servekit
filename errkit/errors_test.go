@@ -58,14 +58,14 @@ func TestError_Is(t *testing.T) {
 
 	for _, s := range sentinels {
 		t.Run(s.name+"/self", func(t *testing.T) {
-			td.CmpTrue(t, errors.Is(s.err, s.err))
+			td.Cmp(t, s.err, td.ErrorIs(s.err))
 		})
 	}
 
 	// Test that a wrapped sentinel error is still matched by errors.Is.
 	t.Run("wrapped", func(t *testing.T) {
 		wrapped := fmt.Errorf("something went wrong: %w", ErrNotFound)
-		td.CmpTrue(t, errors.Is(wrapped, ErrNotFound))
+		td.Cmp(t, wrapped, td.ErrorIs(ErrNotFound))
 	})
 
 	// Test that different sentinel errors do not match each other.
@@ -78,7 +78,7 @@ func TestError_Is(t *testing.T) {
 	t.Run("double_wrapped", func(t *testing.T) {
 		first := fmt.Errorf("first: %w", ErrTokenExpired)
 		second := fmt.Errorf("second: %w", first)
-		td.CmpTrue(t, errors.Is(second, ErrTokenExpired))
+		td.Cmp(t, second, td.ErrorIs(ErrTokenExpired))
 	})
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/marsolab/servekit/authkit/oauthkit"
 	"github.com/marsolab/servekit/authkit/oauthkit/clerk"
 	"github.com/marsolab/servekit/authkit/oauthkit/kinde"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 func TestProviderSelection(t *testing.T) {
@@ -18,9 +19,7 @@ func TestProviderSelection(t *testing.T) {
 		switch r.URL.Path {
 		case "/.well-known/openid-configuration":
 			issuer := "http://" + r.Host
-			if err := json.NewEncoder(w).Encode(kinde.OIDCConfig{Issuer: issuer, JWKSURI: issuer + "/jwks"}); err != nil {
-				t.Error(err)
-			}
+			td.CmpNoError(t, json.NewEncoder(w).Encode(kinde.OIDCConfig{Issuer: issuer, JWKSURI: issuer + "/jwks"}))
 		case "/jwks":
 			fmt.Fprint(w, `{"keys":[]}`)
 		default:
@@ -43,25 +42,18 @@ func TestProviderSelection(t *testing.T) {
 			if name != "" {
 				args = []string{"-oauth-provider=" + name}
 			}
-			if err := fs.Parse(args); err != nil {
-				t.Fatal(err)
-			}
+			td.Require(t).CmpNoError(fs.Parse(args))
 			p, err := oauthkit.NewProvider(cfg)
 			if name == "unknown" {
-				if err == nil || p != nil {
-					t.Fatalf("expected unknown provider error, got %v", err)
-				}
+				td.Require(t).CmpError(err)
+				td.Require(t).Nil(p)
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
-			}
+			td.Require(t).CmpNoError(err)
 			if name == "" || name == "clerk" {
-				if _, ok := p.(*clerk.Client); !ok {
-					t.Fatalf("got %T, want Clerk", p)
-				}
-			} else if _, ok := p.(*kinde.Client); !ok {
-				t.Fatalf("got %T, want Kinde", p)
+				td.Cmp(t, p, td.Isa((*clerk.Client)(nil)))
+			} else {
+				td.Cmp(t, p, td.Isa((*kinde.Client)(nil)))
 			}
 		})
 	}
@@ -69,19 +61,14 @@ func TestProviderSelection(t *testing.T) {
 
 func TestDefaultProviderWithoutFlags(t *testing.T) {
 	p, err := oauthkit.NewProvider(oauthkit.Config{Clerk: clerk.Config{SecretKey: "test-secret"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := p.(*clerk.Client); !ok {
-		t.Fatalf("got %T, want Clerk", p)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, p, td.Isa((*clerk.Client)(nil)))
 }
 
 func TestProviderInitializationError(t *testing.T) {
 	for _, cfg := range []oauthkit.Config{{Provider: "kinde"}, {Provider: "clerk"}} {
 		p, err := oauthkit.NewProvider(cfg)
-		if p != nil || err == nil {
-			t.Errorf("expected initialization error for %q", cfg.Provider)
-		}
+		td.CmpNil(t, p)
+		td.CmpError(t, err)
 	}
 }

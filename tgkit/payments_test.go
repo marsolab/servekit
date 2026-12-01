@@ -2,12 +2,12 @@ package tgkit
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-telegram/bot/models"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 func TestValidateInvoice(t *testing.T) {
@@ -132,15 +132,11 @@ func TestValidateInvoice(t *testing.T) {
 
 			err := validateInvoice(test.invoice, test.kind)
 			if test.wantErr != nil {
-				if !errors.Is(err, test.wantErr) {
-					t.Fatalf("validateInvoice() error = %v, want %v", err, test.wantErr)
-				}
+				td.Require(t).Cmp(err, td.ErrorIs(test.wantErr))
 
 				return
 			}
-			if err != nil {
-				t.Fatalf("validateInvoice() error = %v", err)
-			}
+			td.Require(t).CmpNoError(err)
 		})
 	}
 }
@@ -157,23 +153,13 @@ func TestPaymentsSendInvoice(t *testing.T) {
 		Currency:    StarsCurrency,
 		Prices:      []LabeledPrice{{Label: "Credits", Amount: 100}},
 	})
-	if err != nil {
-		t.Fatalf("SendInvoice() error = %v", err)
-	}
-	if message.ID != 77 {
-		t.Errorf("message ID = %d, want 77", message.ID)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, message.ID, 77)
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/sendInvoice" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("currency"); got != StarsCurrency {
-		t.Errorf("currency = %q, want %q", got, StarsCurrency)
-	}
-	if got := request.values.Get("prices"); got != `[{"label":"Credits","amount":100}]` {
-		t.Errorf("prices = %q", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/sendInvoice")
+	td.Cmp(t, request.values.Get("currency"), StarsCurrency)
+	td.Cmp(t, request.values.Get("prices"), `[{"label":"Credits","amount":100}]`)
 }
 
 func TestPaymentsCreateSubscriptionLink(t *testing.T) {
@@ -187,20 +173,12 @@ func TestPaymentsCreateSubscriptionLink(t *testing.T) {
 		Currency:    StarsCurrency,
 		Prices:      []LabeledPrice{{Label: "Pro", Amount: 500}},
 	})
-	if err != nil {
-		t.Fatalf("CreateSubscriptionLink() error = %v", err)
-	}
-	if link != "https://t.me/$invoice" {
-		t.Errorf("link = %q", link)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, link, "https://t.me/$invoice")
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/createInvoiceLink" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("subscription_period"); got != "2592000" {
-		t.Errorf("subscription_period = %q, want 2592000", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/createInvoiceLink")
+	td.Cmp(t, request.values.Get("subscription_period"), "2592000")
 }
 
 func TestPaymentsCreateInvoiceLink(t *testing.T) {
@@ -215,23 +193,13 @@ func TestPaymentsCreateInvoiceLink(t *testing.T) {
 		Currency:      "USD",
 		Prices:        []LabeledPrice{{Label: "T-shirt", Amount: 2500}},
 	})
-	if err != nil {
-		t.Fatalf("CreateInvoiceLink() error = %v", err)
-	}
-	if link != "https://t.me/$one-time" {
-		t.Errorf("link = %q", link)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, link, "https://t.me/$one-time")
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/createInvoiceLink" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("provider_token"); got != "provider-token" {
-		t.Errorf("provider_token = %q", got)
-	}
-	if got := request.values.Get("subscription_period"); got != "" {
-		t.Errorf("subscription_period = %q, want empty", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/createInvoiceLink")
+	td.Cmp(t, request.values.Get("provider_token"), "provider-token")
+	td.Cmp(t, request.values.Get("subscription_period"), "")
 }
 
 func TestPaymentsCheckoutAndRefundOperations(t *testing.T) {
@@ -291,18 +259,12 @@ func TestPaymentsCheckoutAndRefundOperations(t *testing.T) {
 			t.Parallel()
 
 			bot, requests := newTelegramTestBot(t, true)
-			if err := test.call(bot.Payments()); err != nil {
-				t.Fatalf("operation error = %v", err)
-			}
+			td.Require(t).CmpNoError(test.call(bot.Payments()))
 
 			request := receiveTelegramRequest(t, requests)
-			if request.path != test.path {
-				t.Errorf("request path = %q, want %q", request.path, test.path)
-			}
+			td.Cmp(t, request.path, test.path)
 			for key, want := range test.wantValues {
-				if got := request.values.Get(key); got != want {
-					t.Errorf("%s = %q, want %q", key, got, want)
-				}
+				td.Cmp(t, request.values.Get(key), want, key)
 			}
 		})
 	}
@@ -340,9 +302,8 @@ func TestPaymentsRejectInvalidOperationInput(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			if err := test.call(); !errors.Is(err, test.wantErr) {
-				t.Fatalf("operation error = %v, want %v", err, test.wantErr)
-			}
+			err := test.call()
+			td.Require(t).Cmp(err, td.ErrorIs(test.wantErr))
 		})
 	}
 }
@@ -352,23 +313,17 @@ func TestPaymentsManageSubscription(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, true)
 	err := bot.Payments().CancelSubscription(context.Background(), 123, "charge_123")
-	if err != nil {
-		t.Fatalf("CancelSubscription() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/editUserStarSubscription" {
-		t.Errorf("request path = %q", request.path)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/editUserStarSubscription")
 	wants := map[string]string{
 		"user_id":                    "123",
 		"telegram_payment_charge_id": "charge_123",
 		"is_canceled":                "true",
 	}
 	for key, want := range wants {
-		if got := request.values.Get(key); got != want {
-			t.Errorf("%s = %q, want %q", key, got, want)
-		}
+		td.Cmp(t, request.values.Get(key), want, key)
 	}
 }
 
@@ -413,23 +368,16 @@ func TestPaymentFromUpdate(t *testing.T) {
 				SuccessfulPayment: test.payment,
 			}}
 			event, ok := PaymentFromUpdate(update)
-			if !ok {
-				t.Fatal("PaymentFromUpdate() did not find payment")
-			}
-			if event.Kind != test.kind {
-				t.Errorf("kind = %q, want %q", event.Kind, test.kind)
-			}
-			if event.UserID != 123 || event.ChatID != 456 || event.MessageID != 99 {
-				t.Errorf("event location = user %d, chat %d, message %d", event.UserID, event.ChatID, event.MessageID)
-			}
-			if event.IdempotencyKey() != test.payment.TelegramPaymentChargeID {
-				t.Errorf("idempotency key = %q", event.IdempotencyKey())
-			}
+			td.Require(t).True(ok)
+			td.Cmp(t, event.Kind, test.kind)
+			td.Cmp(t, event.UserID, int64(123))
+			td.Cmp(t, event.ChatID, int64(456))
+			td.Cmp(t, event.MessageID, 99)
+			td.Cmp(t, event.IdempotencyKey(), test.payment.TelegramPaymentChargeID)
 			if test.payment.SubscriptionExpirationDate != 0 {
 				got, found := event.SubscriptionExpiresAt()
-				if !found || !got.Equal(expiresAt) {
-					t.Errorf("SubscriptionExpiresAt() = %v, %v", got, found)
-				}
+				td.CmpTrue(t, found)
+				td.Cmp(t, got, td.TruncTime(expiresAt))
 			}
 		})
 	}
@@ -447,23 +395,17 @@ func TestRefundFromUpdate(t *testing.T) {
 		},
 	}}
 	event, ok := RefundFromUpdate(update)
-	if !ok {
-		t.Fatal("RefundFromUpdate() did not find refund")
-	}
-	if event.Refund.TelegramPaymentChargeID != "refund_123" {
-		t.Errorf("charge ID = %q", event.Refund.TelegramPaymentChargeID)
-	}
+	td.Require(t).True(ok)
+	td.Cmp(t, event.Refund.TelegramPaymentChargeID, "refund_123")
 }
 
 func TestPaymentFromUpdateWithoutPayment(t *testing.T) {
 	t.Parallel()
 
-	if _, ok := PaymentFromUpdate(nil); ok {
-		t.Error("PaymentFromUpdate(nil) found a payment")
-	}
-	if _, ok := RefundFromUpdate(&models.Update{}); ok {
-		t.Error("RefundFromUpdate(empty) found a refund")
-	}
+	_, ok := PaymentFromUpdate(nil)
+	td.CmpFalse(t, ok)
+	_, ok = RefundFromUpdate(&models.Update{})
+	td.CmpFalse(t, ok)
 }
 
 func mutateInvoice(invoice invoiceFields, mutate func(*invoiceFields)) invoiceFields {

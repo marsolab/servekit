@@ -27,9 +27,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatalf("generate rsa key: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "generate rsa key")
 
 	kid := "test-kid"
 	keyStore := jwtkit.KeyStore{
@@ -84,11 +82,9 @@ func TestNewClient(t *testing.T) {
 	client, err := NewClient(env.oidcServer.URL, "client-id", "client-secret",
 		WithJWKSRefreshInterval(1*time.Minute),
 	)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
-	if client == nil {
-		t.Fatal("expected non-nil client")
-	}
+	td.Require(t).NotNil(client)
 
 	oidc := client.GetOIDCConfig()
 	td.Cmp(t, oidc.Issuer, "https://test.kinde.com")
@@ -103,7 +99,7 @@ func TestNewClient_DiscoveryFailure(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	_, err := NewClient(server.URL, "client-id", "client-secret")
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "oidc discovery")
 }
 
@@ -115,7 +111,7 @@ func TestNewClient_MissingIssuer(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	_, err := NewClient(server.URL, "client-id", "client-secret")
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "missing issuer")
 }
 
@@ -127,7 +123,7 @@ func TestNewClient_MissingJWKSURI(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	_, err := NewClient(server.URL, "client-id", "client-secret")
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "missing jwks_uri")
 }
 
@@ -135,9 +131,7 @@ func TestNewClient_TrailingSlash(t *testing.T) {
 	env := newTestEnv(t)
 
 	client, err := NewClient(env.oidcServer.URL+"/", "client-id", "client-secret")
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
-	if client == nil {
-		t.Fatal("expected non-nil client")
-	}
+	td.Require(t).NotNil(client)
 }

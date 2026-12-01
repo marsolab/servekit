@@ -3,8 +3,6 @@ package tgkit
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +12,7 @@ import (
 
 	telegram "github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 func TestNew(t *testing.T) {
@@ -72,24 +71,16 @@ func TestNew(t *testing.T) {
 
 			bot, err := New(test.token, test.options...)
 			if test.wantError {
-				if err == nil {
-					t.Fatal("New() error = nil, want an error")
-				}
-				if test.wantErrIs != nil && !errors.Is(err, test.wantErrIs) {
-					t.Fatalf("New() error = %v, want errors.Is(%v)", err, test.wantErrIs)
+				td.Require(t).CmpError(err)
+				if test.wantErrIs != nil {
+					td.Cmp(t, err, td.ErrorIs(test.wantErrIs))
 				}
 
 				return
 			}
-			if err != nil {
-				t.Fatalf("New() error = %v", err)
-			}
-			if bot.Mode() != test.mode {
-				t.Errorf("Mode() = %v, want %v", bot.Mode(), test.mode)
-			}
-			if bot.Telegram() == nil {
-				t.Error("Telegram() = nil")
-			}
+			td.Require(t).CmpNoError(err)
+			td.Cmp(t, bot.Mode(), test.mode)
+			td.CmpNotNil(t, bot.Telegram())
 		})
 	}
 }
@@ -129,15 +120,11 @@ func TestWithWebhookValidatesSecretToken(t *testing.T) {
 
 			_, err := New(testBotToken, WithSkipIdentityCheck(), WithWebhook(test.secret))
 			if test.wantError {
-				if !errors.Is(err, ErrInvalidBotConfig) {
-					t.Fatalf("New() error = %v, want %v", err, ErrInvalidBotConfig)
-				}
+				td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidBotConfig))
 
 				return
 			}
-			if err != nil {
-				t.Fatalf("New() error = %v", err)
-			}
+			td.Require(t).CmpNoError(err)
 		})
 	}
 }
@@ -154,17 +141,14 @@ func TestWebhookHandlerRejectsMissingSecret(t *testing.T) {
 			handlerError = err
 		}),
 	)
-	if err != nil {
-		t.Fatalf("New() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	request := httptest.NewRequest(http.MethodPost, "/telegram", strings.NewReader(`{"update_id":42}`))
 	response := httptest.NewRecorder()
 	bot.WebhookHandler().ServeHTTP(response, request)
 
-	if handlerError == nil || !strings.Contains(handlerError.Error(), "invalid webhook secret token") {
-		t.Fatalf("WebhookHandler() error = %v, want invalid webhook secret token", handlerError)
-	}
+	td.Require(t).CmpError(handlerError)
+	td.Require(t).Contains(handlerError.Error(), "invalid webhook secret token")
 }
 
 func TestBotServeWebhookDispatchesUpdate(t *testing.T) {
@@ -179,39 +163,36 @@ func TestBotServeWebhookDispatchesUpdate(t *testing.T) {
 			updates <- update.ID
 		}),
 	)
-	if err != nil {
-		t.Fatalf("New() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	serveDone := make(chan error, 1)
 	go func() {
 		serveDone <- bot.Serve(ctx)
 	}()
 
-	request := httptest.NewRequest(http.MethodPost, "/telegram", strings.NewReader(`{"update_id":42}`))
-	request.Header.Set("X-Telegram-Bot-Api-Secret-Token", "webhook-secret")
-	response := httptest.NewRecorder()
-	bot.WebhookHandler().ServeHTTP(response, request)
-
-	select {
-	case updateID := <-updates:
-		if updateID != 42 {
-			t.Errorf("update ID = %d, want 42", updateID)
+	// Telegram retries a 503 while the webhook workers are starting.
+	requestCtx, stop := context.WithTimeout(ctx, time.Second)
+	defer stop()
+	handler := bot.WebhookHandler()
+	for {
+		request := httptest.NewRequestWithContext(requestCtx, http.MethodPost, "/telegram", strings.NewReader(`{"update_id":42}`))
+		request.Header.Set("X-Telegram-Bot-Api-Secret-Token", "webhook-secret")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusServiceUnavailable {
+			td.Require(t).Cmp(response.Code, http.StatusOK)
+			break
 		}
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for webhook update")
+		td.Require(t).CmpNoError(requestCtx.Err(), "webhook workers started")
+		time.Sleep(time.Millisecond)
 	}
+
+	td.Require(t).Recv(updates, int64(42), time.Second, "dispatched update")
 
 	cancel()
-	select {
-	case err := <-serveDone:
-		if err != nil {
-			t.Errorf("Serve() error = %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("Serve() did not stop after cancellation")
-	}
+	td.Require(t).Recv(serveDone, td.Nil(), time.Second, "shutdown after cancellation")
 }
 
 func TestBotServePollingDispatchesUpdate(t *testing.T) {
@@ -220,20 +201,21 @@ func TestBotServePollingDispatchesUpdate(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		if calls.Add(1) > 1 {
-			<-request.Context().Done()
+			select {
+			case <-request.Context().Done():
+			case <-t.Context().Done():
+			}
 
 			return
 		}
 
 		response.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(response).Encode(map[string]any{
+		td.CmpNoError(t, json.NewEncoder(response).Encode(map[string]any{
 			"ok": true,
 			"result": []map[string]any{
 				{"update_id": 84},
 			},
-		}); err != nil {
-			panic(fmt.Sprintf("encode polling response: %v", err))
-		}
+		}), "encode polling response")
 	}))
 	t.Cleanup(server.Close)
 
@@ -247,34 +229,19 @@ func TestBotServePollingDispatchesUpdate(t *testing.T) {
 			updates <- update.ID
 		}),
 	)
-	if err != nil {
-		t.Fatalf("New() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	serveDone := make(chan error, 1)
 	go func() {
 		serveDone <- bot.Serve(ctx)
 	}()
 
-	select {
-	case updateID := <-updates:
-		if updateID != 84 {
-			t.Errorf("update ID = %d, want 84", updateID)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for polling update")
-	}
+	td.Require(t).Recv(updates, int64(84), time.Second, "dispatched update")
 
 	cancel()
-	select {
-	case err := <-serveDone:
-		if err != nil {
-			t.Errorf("Serve() error = %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("Serve() did not stop after cancellation")
-	}
+	td.Require(t).Recv(serveDone, td.Nil(), time.Second, "shutdown after cancellation")
 }
 
 func TestBotServeRejectsInvalidMode(t *testing.T) {
@@ -282,7 +249,5 @@ func TestBotServeRejectsInvalidMode(t *testing.T) {
 
 	bot := &Bot{mode: Mode(99)}
 	err := bot.Serve(context.Background())
-	if !errors.Is(err, ErrInvalidMode) {
-		t.Fatalf("Serve() error = %v, want %v", err, ErrInvalidMode)
-	}
+	td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidMode))
 }

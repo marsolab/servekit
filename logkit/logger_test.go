@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 	"testing"
 	"time"
 
@@ -59,7 +58,7 @@ func TestNew_WithWriter(t *testing.T) {
 
 	logger.Info("hello writer")
 
-	td.Cmp(t, strings.Contains(buf.String(), "hello writer"), true)
+	td.CmpContains(t, buf.String(), "hello writer")
 }
 
 func TestNew_WithJSON(t *testing.T) {
@@ -85,7 +84,7 @@ func TestNew_WithLevel(t *testing.T) {
 	td.Cmp(t, buf.String(), "")
 
 	logger.Warn("should appear")
-	td.Cmp(t, strings.Contains(buf.String(), "should appear"), true)
+	td.CmpContains(t, buf.String(), "should appear")
 }
 
 func TestNew_WithSource(t *testing.T) {
@@ -107,7 +106,7 @@ func TestNew_WithColor(t *testing.T) {
 	logger := New(WithWriter(buf), WithColor())
 
 	logger.Info("color test")
-	td.Cmp(t, strings.Contains(buf.String(), "color test"), true)
+	td.CmpContains(t, buf.String(), "color test")
 }
 
 func TestNew_WithTimeFormat(t *testing.T) {
@@ -119,7 +118,7 @@ func TestNew_WithTimeFormat(t *testing.T) {
 	logger.Info("time format test")
 
 	output := buf.String()
-	td.Cmp(t, len(output) > 0, true, "output should not be empty")
+	td.CmpNotEmpty(t, output, "output should not be empty")
 }
 
 func TestNew_MultipleOptions(t *testing.T) {

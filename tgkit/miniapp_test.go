@@ -2,56 +2,41 @@ package tgkit
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/go-telegram/bot/models"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 func TestNewMiniAppAndButtons(t *testing.T) {
 	t.Parallel()
 
 	app, err := NewMiniApp("https://app.example.com/telegram")
-	if err != nil {
-		t.Fatalf("NewMiniApp() error = %v", err)
-	}
-	if app.URL() != "https://app.example.com/telegram" {
-		t.Errorf("URL() = %q", app.URL())
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, app.URL(), "https://app.example.com/telegram")
 
 	keyboard, err := app.KeyboardButton("Open")
-	if err != nil {
-		t.Fatalf("KeyboardButton() error = %v", err)
-	}
-	if keyboard.WebApp == nil || keyboard.WebApp.URL != app.URL() {
-		t.Errorf("keyboard WebApp = %#v", keyboard.WebApp)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Require(t).NotNil(keyboard.WebApp)
+	td.Cmp(t, keyboard.WebApp.URL, app.URL())
 
 	inline, err := app.InlineButton("Open")
-	if err != nil {
-		t.Fatalf("InlineButton() error = %v", err)
-	}
-	if inline.WebApp == nil || inline.WebApp.URL != app.URL() {
-		t.Errorf("inline WebApp = %#v", inline.WebApp)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Require(t).NotNil(inline.WebApp)
+	td.Cmp(t, inline.WebApp.URL, app.URL())
 
 	query, err := app.InlineQueryButton("Create")
-	if err != nil {
-		t.Fatalf("InlineQueryButton() error = %v", err)
-	}
-	if query.WebApp == nil || query.WebApp.URL != app.URL() {
-		t.Errorf("inline-query WebApp = %#v", query.WebApp)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Require(t).NotNil(query.WebApp)
+	td.Cmp(t, query.WebApp.URL, app.URL())
 
 	menu, err := app.MenuButton("Launch")
-	if err != nil {
-		t.Fatalf("MenuButton() error = %v", err)
-	}
-	if menu.Type != models.MenuButtonTypeWebApp || menu.WebApp.URL != app.URL() {
-		t.Errorf("menu button = %#v", menu)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, menu.Type, models.MenuButtonTypeWebApp)
+	td.Require(t).NotNil(menu.WebApp)
+	td.Cmp(t, menu.WebApp.URL, app.URL())
 }
 
 func TestNewMiniAppRejectsInvalidURL(t *testing.T) {
@@ -68,9 +53,7 @@ func TestNewMiniAppRejectsInvalidURL(t *testing.T) {
 			t.Parallel()
 
 			_, err := NewMiniApp(rawURL)
-			if !errors.Is(err, ErrInvalidMiniApp) {
-				t.Fatalf("NewMiniApp() error = %v, want %v", err, ErrInvalidMiniApp)
-			}
+			td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidMiniApp))
 		})
 	}
 }
@@ -79,36 +62,26 @@ func TestMiniAppButtonsRejectEmptyText(t *testing.T) {
 	t.Parallel()
 
 	app, err := NewMiniApp("https://app.example.com")
-	if err != nil {
-		t.Fatalf("NewMiniApp() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
-	if _, err := app.KeyboardButton(" "); !errors.Is(err, ErrInvalidMiniApp) {
-		t.Errorf("KeyboardButton() error = %v", err)
-	}
-	if _, err := app.InlineButton(""); !errors.Is(err, ErrInvalidMiniApp) {
-		t.Errorf("InlineButton() error = %v", err)
-	}
-	if _, err := app.InlineQueryButton(""); !errors.Is(err, ErrInvalidMiniApp) {
-		t.Errorf("InlineQueryButton() error = %v", err)
-	}
-	if _, err := app.MenuButton(""); !errors.Is(err, ErrInvalidMiniApp) {
-		t.Errorf("MenuButton() error = %v", err)
-	}
+	_, err = app.KeyboardButton(" ")
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniApp))
+	_, err = app.InlineButton("")
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniApp))
+	_, err = app.InlineQueryButton("")
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniApp))
+	_, err = app.MenuButton("")
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniApp))
 }
 
 func TestMiniAppSetMenuButtonRequiresBot(t *testing.T) {
 	t.Parallel()
 
 	app, err := NewMiniApp("https://app.example.com")
-	if err != nil {
-		t.Fatalf("NewMiniApp() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	err = app.SetMenuButton(context.Background(), nil, "Launch")
-	if !errors.Is(err, ErrMiniAppNotBound) {
-		t.Fatalf("SetMenuButton() error = %v, want %v", err, ErrMiniAppNotBound)
-	}
+	td.Require(t).Cmp(err, td.ErrorIs(ErrMiniAppNotBound))
 }
 
 func TestMiniAppSetMenuButton(t *testing.T) {
@@ -116,26 +89,17 @@ func TestMiniAppSetMenuButton(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, true)
 	app, err := bot.MiniApp("https://app.example.com")
-	if err != nil {
-		t.Fatalf("MiniApp() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	err = app.SetMenuButton(context.Background(), int64(123), "Launch")
-	if err != nil {
-		t.Fatalf("SetMenuButton() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/setChatMenuButton" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("chat_id"); got != "123" {
-		t.Errorf("chat_id = %q, want 123", got)
-	}
-	if got := request.values.Get("menu_button"); !strings.Contains(got, `"type":"web_app"`) ||
-		!strings.Contains(got, `"url":"https://app.example.com"`) {
-		t.Errorf("menu_button = %q", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/setChatMenuButton")
+	td.Cmp(t, request.values.Get("chat_id"), "123")
+	menuButton := request.values.Get("menu_button")
+	td.CmpContains(t, menuButton, `"type":"web_app"`)
+	td.CmpContains(t, menuButton, `"url":"https://app.example.com"`)
 }
 
 func TestMiniAppAnswerQuery(t *testing.T) {
@@ -143,9 +107,7 @@ func TestMiniAppAnswerQuery(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, map[string]any{"inline_message_id": "inline_123"})
 	app, err := bot.MiniApp("https://app.example.com")
-	if err != nil {
-		t.Fatalf("MiniApp() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	message, err := app.AnswerQuery(context.Background(), "query_123", &models.InlineQueryResultArticle{
 		ID:    "result_123",
@@ -154,24 +116,15 @@ func TestMiniAppAnswerQuery(t *testing.T) {
 			MessageText: "Created in the Mini App.",
 		},
 	})
-	if err != nil {
-		t.Fatalf("AnswerQuery() error = %v", err)
-	}
-	if message.InlineMessageID != "inline_123" {
-		t.Errorf("inline message ID = %q", message.InlineMessageID)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, message.InlineMessageID, "inline_123")
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/answerWebAppQuery" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("web_app_query_id"); got != "query_123" {
-		t.Errorf("web_app_query_id = %q", got)
-	}
-	if got := request.values.Get("result"); !strings.Contains(got, `"type":"article"`) ||
-		!strings.Contains(got, `"message_text":"Created in the Mini App."`) {
-		t.Errorf("result = %q", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/answerWebAppQuery")
+	td.Cmp(t, request.values.Get("web_app_query_id"), "query_123")
+	result := request.values.Get("result")
+	td.CmpContains(t, result, `"type":"article"`)
+	td.CmpContains(t, result, `"message_text":"Created in the Mini App."`)
 }
 
 func TestMiniAppLink(t *testing.T) {
@@ -243,18 +196,12 @@ func TestMiniAppLink(t *testing.T) {
 
 			got, err := MiniAppLink(test.username, test.shortName, test.startParam, test.mode)
 			if test.wantErr {
-				if !errors.Is(err, ErrInvalidMiniApp) {
-					t.Fatalf("MiniAppLink() error = %v, want %v", err, ErrInvalidMiniApp)
-				}
+				td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidMiniApp))
 
 				return
 			}
-			if err != nil {
-				t.Fatalf("MiniAppLink() error = %v", err)
-			}
-			if got != test.want {
-				t.Errorf("MiniAppLink() = %q, want %q", got, test.want)
-			}
+			td.Require(t).CmpNoError(err)
+			td.Cmp(t, got, test.want)
 		})
 	}
 }
@@ -263,15 +210,13 @@ func TestMiniAppMiddlewareRejectsMissingData(t *testing.T) {
 	t.Parallel()
 
 	validator, err := NewMiniAppValidator(testBotToken, DefaultMiniAppInitDataMaxAge)
-	if err != nil {
-		t.Fatalf("NewMiniAppValidator() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
+	called := false
 	handler := validator.Middleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
-		t.Error("next handler was called")
+		called = true
 	}))
 	response := httptestResponse(handler, "")
-	if response.Code != http.StatusUnauthorized {
-		t.Errorf("status = %d, want %d", response.Code, http.StatusUnauthorized)
-	}
+	td.CmpFalse(t, called, "next handler called")
+	td.Cmp(t, response.Code, http.StatusUnauthorized)
 }

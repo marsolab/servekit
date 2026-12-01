@@ -52,7 +52,7 @@ func TestReporter(t *testing.T) {
 		Report(testErr)
 
 		calls := mock.calls()
-		td.Cmp(t, len(calls), 1)
+		td.CmpLen(t, calls, 1)
 		td.Cmp(t, calls[0], testErr)
 	})
 
@@ -65,7 +65,7 @@ func TestReporter(t *testing.T) {
 		Report(err2)
 
 		calls := mock.calls()
-		td.Cmp(t, len(calls), 3) // 1 from previous test + 2 new.
+		td.CmpLen(t, calls, 3) // 1 from previous test + 2 new.
 	})
 
 	// Step 5: Second registration attempt should fail.

@@ -21,7 +21,7 @@ func TestNewResponseOptions_Defaults(t *testing.T) {
 
 	td.Cmp(t, o.statusCode, 0, "default status code should be 0 (unset).")
 	td.Cmp(t, o.reportError, false, "default reportError should be false.")
-	td.Cmp(t, len(o.headers), 0, "default headers should be empty.")
+	td.CmpLen(t, o.headers, 0, "default headers should be empty.")
 }
 
 func TestNewResponseOptions_WithStatus(t *testing.T) {

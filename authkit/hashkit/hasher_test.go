@@ -10,7 +10,6 @@ import (
 )
 
 func TestNewBCryptHasher(t *testing.T) {
-	td.NewT(t)
 
 	t.Run("default cost", func(t *testing.T) {
 		hasher := hashkit.NewBCryptHasher()
@@ -45,18 +44,17 @@ func TestNewBCryptHasher(t *testing.T) {
 }
 
 func TestBCryptHasher_HashAndCheck(t *testing.T) {
-	td.NewT(t)
 
 	hasher := hashkit.NewBCryptHasher()
 	password := "password123"
 
 	hashedPassword, err := hasher.HashPassword(password)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.Cmp(t, hashedPassword, td.Not(""))
 
 	t.Run("check correct password", func(t *testing.T) {
 		err := hasher.CheckPassword(hashedPassword, password)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 
 	t.Run("check incorrect password", func(t *testing.T) {

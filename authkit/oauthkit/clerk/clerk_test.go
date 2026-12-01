@@ -18,6 +18,7 @@ import (
 	"github.com/cristalhq/jwt/v5"
 	"github.com/marsolab/servekit/authkit/jwtkit"
 	"github.com/marsolab/servekit/authkit/oauthkit/clerk"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 type transport func(*http.Request) (*http.Response, error)
@@ -26,25 +27,19 @@ func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f
 
 func TestClerkClient(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
+	td.Require(t).CmpNoError(err)
 	n := base64.RawURLEncoding.EncodeToString(key.N.Bytes())
 	keys, err := json.Marshal(jwtkit.KeyStore{Keys: []jwtkit.Key{{
 		Kid: "test", Kty: "RSA", Alg: "RS256", Use: "sig", N: n,
 		E: base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
 	}}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	secret := "sk_test_" + n[:16]
 	client, err := clerk.NewClient(clerk.Config{
 		SecretKey: secret, AuthorizedParties: []string{"https://app.example"},
 		HTTPClient: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
-			if r.Header.Get("Authorization") != "Bearer "+secret {
-				t.Error("missing instance secret")
-			}
+			td.Cmp(t, r.Header.Get("Authorization"), "Bearer "+secret)
 			var body string
 			switch r.URL.Path {
 			case "/v1/jwks":
@@ -57,34 +52,25 @@ func TestClerkClient(t *testing.T) {
 			return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body))}, nil
 		})},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	td.Require(t).CmpNoError(err)
 	u, err := client.Users.Get(t.Context(), "user_test")
-	if err != nil || u.ID != "user_test" {
-		t.Fatalf("fetch Clerk user: %v, %v", u, err)
-	}
+	td.Require(t).CmpNoError(err, "fetch Clerk user")
+	td.Require(t).Cmp(u.ID, "user_test")
 
 	signer, err := jwt.NewSignerRS(jwt.RS256, key)
-	if err != nil {
-		t.Fatal(err)
-	}
+	td.Require(t).CmpNoError(err)
 	builder := jwt.NewBuilder(signer, jwt.WithKeyID("test"))
 	token := func(sid, party string, expiry time.Time) string {
 		t.Helper()
 		tok, err := builder.Build(
 			map[string]any{"iss": "https://clerk.example", "sub": "user_test", "sid": sid, "azp": party, "exp": expiry.Unix()},
 		)
-		if err != nil {
-			t.Fatal(err)
-		}
+		td.Require(t).CmpNoError(err)
 		return tok.String()
 	}
 
 	handler := client.AuthMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if got := client.Subject(r.Context()); got != "user_test" {
-			t.Errorf("unexpected subject %q", got)
-		}
+		td.Cmp(t, client.Subject(r.Context()), "user_test")
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	future := time.Now().Add(time.Hour)
@@ -117,9 +103,7 @@ func TestClerkClient(t *testing.T) {
 			req.Header.Set("Authorization", tc.header)
 			w := httptest.NewRecorder()
 			handler.ServeHTTP(w, req)
-			if w.Code != tc.status {
-				t.Fatalf("status %d, want %d", w.Code, tc.status)
-			}
+			td.Require(t).Cmp(w.Code, tc.status)
 		})
 	}
 }

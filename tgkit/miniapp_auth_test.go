@@ -4,7 +4,6 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/maxatome/go-testdeep/td"
 )
 
 const (
@@ -24,24 +25,16 @@ func TestMiniAppValidatorOfficialVector(t *testing.T) {
 	t.Parallel()
 
 	validator, err := NewMiniAppValidator(officialMiniAppToken, time.Hour)
-	if err != nil {
-		t.Fatalf("NewMiniAppValidator() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	now := time.Unix(1733509682, 0).Add(time.Minute)
 	data, err := validator.ValidateAt(officialMiniAppData, now)
-	if err != nil {
-		t.Fatalf("ValidateAt() error = %v", err)
-	}
-	if data.User == nil {
-		t.Fatal("user = nil")
-	}
-	if data.User.ID != 279058397 || data.User.FirstName != "Vladislav + - ? /" {
-		t.Errorf("user = %#v", data.User)
-	}
-	if data.ChatType != "private" || data.ChatInstance != "8134722200314281151" {
-		t.Errorf("chat context = %q, %q", data.ChatType, data.ChatInstance)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Require(t).NotNil(data.User)
+	td.Cmp(t, data.User.ID, int64(279058397))
+	td.Cmp(t, data.User.FirstName, "Vladislav + - ? /")
+	td.Cmp(t, data.ChatType, "private")
+	td.Cmp(t, data.ChatInstance, "8134722200314281151")
 }
 
 func TestMiniAppSignatureValidatorOfficialVector(t *testing.T) {
@@ -52,27 +45,20 @@ func TestMiniAppSignatureValidatorOfficialVector(t *testing.T) {
 		MiniAppEnvironmentProduction,
 		time.Hour,
 	)
-	if err != nil {
-		t.Fatalf("NewMiniAppSignatureValidator() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	now := time.Unix(1733509682, 0).Add(time.Minute)
 	data, err := validator.ValidateAt(officialMiniAppData, now)
-	if err != nil {
-		t.Fatalf("ValidateAt() error = %v", err)
-	}
-	if data.User == nil || data.User.Username != "vdkfrost" {
-		t.Errorf("user = %#v", data.User)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Require(t).NotNil(data.User)
+	td.Cmp(t, data.User.Username, "vdkfrost")
 }
 
 func TestMiniAppValidatorRejectsTamperingAndStaleData(t *testing.T) {
 	t.Parallel()
 
 	validator, err := NewMiniAppValidator(officialMiniAppToken, time.Hour)
-	if err != nil {
-		t.Fatalf("NewMiniAppValidator() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 	authDate := time.Unix(1733509682, 0)
 
 	tests := map[string]struct {
@@ -107,9 +93,7 @@ func TestMiniAppValidatorRejectsTamperingAndStaleData(t *testing.T) {
 			t.Parallel()
 
 			_, err := validator.ValidateAt(test.raw, test.now)
-			if !errors.Is(err, test.wantErr) {
-				t.Fatalf("ValidateAt() error = %v, want %v", err, test.wantErr)
-			}
+			td.Require(t).Cmp(err, td.ErrorIs(test.wantErr))
 		})
 	}
 }
@@ -125,65 +109,46 @@ func TestMiniAppValidatorMiddleware(t *testing.T) {
 		"user":           []string{`{"id":123,"first_name":"Ada"}`},
 	})
 	validator, err := NewMiniAppValidator(testBotToken, DefaultMiniAppInitDataMaxAge)
-	if err != nil {
-		t.Fatalf("NewMiniAppValidator() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	handler := validator.Middleware(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		data, ok := MiniAppInitDataFromContext(request.Context())
-		if !ok {
-			t.Error("MiniAppInitDataFromContext() did not find data")
+		if !td.CmpTrue(t, ok, "init data in context") {
 			return
 		}
-		if data.QueryID != "query_123" || data.User == nil || data.User.ID != 123 {
-			t.Errorf("init data = %#v", data)
-		}
-		if data.CanSendAfter != 15*time.Second {
-			t.Errorf("CanSendAfter = %v", data.CanSendAfter)
-		}
+		td.Cmp(t, data.QueryID, "query_123")
+		td.Require(t).NotNil(data.User)
+		td.Cmp(t, data.User.ID, int64(123))
+		td.Cmp(t, data.CanSendAfter, 15*time.Second)
 		response.WriteHeader(http.StatusNoContent)
 	}))
 
 	response := httptestResponse(handler, raw)
-	if response.Code != http.StatusNoContent {
-		t.Errorf("status = %d, want %d", response.Code, http.StatusNoContent)
-	}
+	td.Cmp(t, response.Code, http.StatusNoContent)
 }
 
 func TestMiniAppValidatorConstructors(t *testing.T) {
 	t.Parallel()
 
-	if _, err := NewMiniAppValidator("", time.Minute); !errors.Is(err, ErrInvalidMiniAppInitData) {
-		t.Errorf("NewMiniAppValidator() error = %v", err)
-	}
-	if _, err := NewMiniAppValidator("token", 0); !errors.Is(err, ErrInvalidMiniAppInitData) {
-		t.Errorf("NewMiniAppValidator() error = %v", err)
-	}
-	if _, err := NewMiniAppSignatureValidator(0, MiniAppEnvironmentProduction, time.Minute); !errors.Is(
-		err,
-		ErrInvalidMiniAppInitData,
-	) {
-		t.Errorf("NewMiniAppSignatureValidator() error = %v", err)
-	}
-	if _, err := NewMiniAppSignatureValidator(1, MiniAppEnvironment(99), time.Minute); !errors.Is(
-		err,
-		ErrInvalidMiniAppInitData,
-	) {
-		t.Errorf("NewMiniAppSignatureValidator() error = %v", err)
-	}
+	_, err := NewMiniAppValidator("", time.Minute)
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniAppInitData))
+	_, err = NewMiniAppValidator("token", 0)
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniAppInitData))
+	_, err = NewMiniAppSignatureValidator(0, MiniAppEnvironmentProduction, time.Minute)
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniAppInitData))
+	_, err = NewMiniAppSignatureValidator(1, MiniAppEnvironment(99), time.Minute)
+	td.Cmp(t, err, td.ErrorIs(ErrInvalidMiniAppInitData))
 }
 
 func signMiniAppData(t *testing.T, token string, values url.Values) string {
 	t.Helper()
 
 	secret := hmac.New(sha256.New, []byte(webAppDataKey))
-	if _, err := secret.Write([]byte(token)); err != nil {
-		t.Fatalf("derive Mini App secret: %v", err)
-	}
+	_, err := secret.Write([]byte(token))
+	td.Require(t).CmpNoError(err, "derive Mini App secret")
 	digest := hmac.New(sha256.New, secret.Sum(nil))
-	if _, err := digest.Write([]byte(miniAppDataCheckString(values, "hash"))); err != nil {
-		t.Fatalf("sign Mini App data: %v", err)
-	}
+	_, err = digest.Write([]byte(miniAppDataCheckString(values, "hash")))
+	td.Require(t).CmpNoError(err, "sign Mini App data")
 	values.Set("hash", hex.EncodeToString(digest.Sum(nil)))
 
 	return values.Encode()

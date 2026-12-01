@@ -12,14 +12,13 @@ import (
 )
 
 func TestTokenManagerJWT(t *testing.T) {
-	td.NewT(t)
 
 	key := []byte("secret")
 	signer, err := jwt.NewSignerHS(jwt.HS256, key)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
 	verifier, err := jwt.NewVerifierHS(jwt.HS256, key)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
 	manager := jwtkit.NewTokenManager(signer, verifier)
 
@@ -39,10 +38,10 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedToken, err := manager.ParseVerify(tokenStr)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		td.Cmp(t, parsedToken.ID, token.ID)
 		td.Cmp(t, parsedToken.Subject, token.Subject)
@@ -61,7 +60,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		_, err = manager.ParseVerify(tokenStr)
 		td.Cmp(t, err, td.ErrorIs(errkit.ErrTokenExpired))
@@ -76,7 +75,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		_, err = manager.ParseVerify(tokenStr)
 		td.Cmp(t, err, td.ErrorIs(errkit.ErrTokenNotBefore))
@@ -91,7 +90,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		_, err = manager.ParseVerify(tokenStr)
 		td.Cmp(t, err, td.ErrorIs(errkit.ErrTokenIssuedAt))
@@ -105,16 +104,16 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		err = manager.Verify(tokenStr)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 
 	t.Run("invalid signature", func(t *testing.T) {
 		key2 := []byte("wrong-secret")
 		signer2, err := jwt.NewSignerHS(jwt.HS256, key2)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		manager2 := jwtkit.NewTokenManager(signer2, verifier)
 
 		token := &jwtkit.Token{
@@ -124,7 +123,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager2.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		_, err = manager.ParseVerify(tokenStr)
 		td.Cmp(t, err, td.ErrorIs(errkit.ErrTokenInvalid))
@@ -150,11 +149,11 @@ func TestTokenManagerJWT(t *testing.T) {
 
 		builder := jwt.NewBuilder(signer)
 		token, err := builder.Build(claims)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedClaims := CustomClaims{}
 		err = manager.ParseVerifyClaims(token.String(), &parsedClaims)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, parsedClaims.Foo, "bar")
 		td.Cmp(t, parsedClaims.ExpiresAt.Time.Unix(), claims.ExpiresAt.Time.Unix())
 	})
@@ -168,10 +167,10 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedToken, err := manager.ParseVerify(tokenStr)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		raw := parsedToken.Raw()
 		td.CmpNotNil(t, raw)
@@ -191,10 +190,10 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedToken, err := manager.ParseVerify(tokenStr)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		meta := parsedToken.Metadata()
 		td.CmpNotNil(t, meta)
@@ -209,10 +208,10 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedToken, err := manager.ParseVerify(tokenStr)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		meta := parsedToken.Metadata()
 		td.CmpNil(t, meta)
@@ -231,7 +230,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		err := token.Validate(time.Now())
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 
 	t.Run("Token.Validate expired", func(t *testing.T) {
@@ -277,7 +276,7 @@ func TestTokenManagerJWT(t *testing.T) {
 		}
 
 		tokenStr, err := manager.Sign(token)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		err = manager.Verify(tokenStr)
 		td.Cmp(t, err, td.ErrorIs(errkit.ErrTokenExpired))
@@ -314,7 +313,7 @@ func TestTokenManagerJWT(t *testing.T) {
 
 		builder := jwt.NewBuilder(signer)
 		token, err := builder.Build(claims)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedClaims := CustomClaims{}
 		err = manager.ParseVerifyClaims(token.String(), &parsedClaims)
@@ -329,7 +328,7 @@ func TestTokenManagerJWT(t *testing.T) {
 
 		wrongKey := []byte("wrong-secret-key")
 		wrongSigner, err := jwt.NewSignerHS(jwt.HS256, wrongKey)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		claims := &CustomClaims{
 			RegisteredClaims: jwt.RegisteredClaims{
@@ -340,7 +339,7 @@ func TestTokenManagerJWT(t *testing.T) {
 
 		builder := jwt.NewBuilder(wrongSigner)
 		token, err := builder.Build(claims)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 
 		parsedClaims := CustomClaims{}
 		err = manager.ParseVerifyClaims(token.String(), &parsedClaims)

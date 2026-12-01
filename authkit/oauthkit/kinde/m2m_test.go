@@ -56,13 +56,13 @@ func TestM2MClient_Token(t *testing.T) {
 
 	// First call should fetch a new token.
 	token, err := m2m.Token(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.Cmp(t, token, "m2m-access-token")
 	td.Cmp(t, tokenRequestCount.Load(), int32(1))
 
 	// Second call should return cached token.
 	token, err = m2m.Token(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.Cmp(t, token, "m2m-access-token")
 	td.Cmp(t, tokenRequestCount.Load(), int32(1))
 }
@@ -96,13 +96,13 @@ func TestM2MClient_Token_ShortLivedNotImmediatelyExpired(t *testing.T) {
 
 	// First call fetches a token.
 	token, err := m2m.Token(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.Cmp(t, token, "short-lived-token")
 
 	// Immediate second call should return the cached token, not re-fetch.
 	// The buffer is capped at half the lifetime (1s), so the token is still valid.
 	_, err = m2m.Token(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.Cmp(t, callCount.Load(), int32(1))
 }
 
@@ -137,7 +137,7 @@ func TestM2MClient_Token_Concurrent(t *testing.T) {
 	for range 10 {
 		wg.Go(func() {
 			token, err := m2m.Token(context.Background())
-			td.CmpNil(t, err)
+			td.CmpNoError(t, err)
 			td.Cmp(t, token, "concurrent-token")
 		})
 	}
@@ -164,7 +164,7 @@ func TestM2MClient_Token_ServerError(t *testing.T) {
 	m2m := client.NewM2MClient()
 
 	_, err := m2m.Token(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 }
 
 func TestM2MClient_Token_EmptyAccessToken(t *testing.T) {
@@ -191,7 +191,7 @@ func TestM2MClient_Token_EmptyAccessToken(t *testing.T) {
 	m2m := client.NewM2MClient()
 
 	_, err := m2m.Token(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "missing access_token")
 }
 
@@ -219,7 +219,7 @@ func TestM2MClient_Token_ZeroExpiresIn(t *testing.T) {
 	m2m := client.NewM2MClient()
 
 	_, err := m2m.Token(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "invalid expires_in")
 }
 

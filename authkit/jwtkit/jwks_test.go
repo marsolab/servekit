@@ -20,17 +20,11 @@ import (
 )
 
 func TestJWKSProvider(t *testing.T) {
-	td.NewT(t)
 
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
-	td.CmpNil(t, err)
-	if err != nil {
-		t.Fatalf("generate rsa key: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "generate rsa key")
 
-	if privateKey == nil {
-		t.Fatal("generate rsa key: nil key")
-	}
+	td.Require(t).NotNil(privateKey)
 
 	kid := "test-kid"
 	keyStore := jwtkit.KeyStore{
@@ -53,17 +47,12 @@ func TestJWKSProvider(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	jwksProvider, err := jwtkit.NewJWKSProvider(server.URL, 1*time.Minute)
-	td.CmpNil(t, err)
-	if err != nil {
-		t.Fatalf("create jwks provider: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "create jwks provider")
 
-	if jwksProvider == nil {
-		t.Fatal("create jwks provider: nil provider")
-	}
+	td.Require(t).NotNil(jwksProvider)
 
 	signer, err := jwt.NewSignerRS(jwt.RS256, privateKey)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
 	builder := jwt.NewBuilder(signer, jwt.WithKeyID(kid))
 	claims := &jwt.RegisteredClaims{
@@ -75,29 +64,24 @@ func TestJWKSProvider(t *testing.T) {
 		IssuedAt:  jwt.NewNumericDate(time.Now()),
 	}
 	token, err := builder.Build(claims)
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 
 	parsedToken, err := jwksProvider.ParseVerify(token.String())
-	td.CmpNil(t, err)
-	if err != nil {
-		t.Fatalf("parse verify token: %v", err)
-	}
+	td.Require(t).CmpNoError(err, "parse verify token")
 
-	if parsedToken == nil {
-		t.Fatal("parse verify token: nil token")
-	}
+	td.Require(t).NotNil(parsedToken)
 
 	td.Cmp(t, parsedToken.Subject, "test-subject")
 
 	t.Run("Sign returns error", func(t *testing.T) {
 		_, err := jwksProvider.Sign(&jwtkit.Token{})
-		td.CmpNotNil(t, err)
+		td.CmpError(t, err)
 		td.CmpContains(t, err.Error(), "signing is not supported")
 	})
 
 	t.Run("Verify with valid token", func(t *testing.T) {
 		err := jwksProvider.Verify(token.String())
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 
 	t.Run("Verify with malformed token", func(t *testing.T) {
@@ -140,7 +124,7 @@ func TestJWKSProvider(t *testing.T) {
 
 		parsed := CustomClaims{}
 		err := jwksProvider.ParseVerifyClaims(customToken.String(), &parsed)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, parsed.Role, "admin")
 		td.Cmp(t, parsed.Subject, "custom-subject")
 	})

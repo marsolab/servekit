@@ -203,7 +203,7 @@ func TestApplyOptionsHTTP_Defaults(t *testing.T) {
 	td.Cmp(t, cfg.profiler.enable, false, "profiler should be disabled by default.")
 	td.Cmp(t, cfg.profiler.route, "/debug", "default profiler route should be /debug.")
 	td.CmpNot(t, cfg.logger, nil, "default logger should not be nil.")
-	td.Cmp(t, len(cfg.globalMiddlewares), 0, "default global middlewares should be empty.")
+	td.CmpLen(t, cfg.globalMiddlewares, 0, "default global middlewares should be empty.")
 }
 
 func TestApplyOptionsHTTP_WithOptions(t *testing.T) {
@@ -236,7 +236,7 @@ func TestNewListenerOption(t *testing.T) {
 		WithMetrics(),
 	)
 
-	td.Cmp(t, len(opts), 2, "should have 2 options.")
+	td.CmpLen(t, opts, 2, "should have 2 options.")
 }
 
 func TestMount(t *testing.T) {

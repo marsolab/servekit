@@ -2,12 +2,13 @@ package tgkit
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
+
+	"github.com/maxatome/go-testdeep/td"
 )
 
 const testBotToken = "123456:test-token"
@@ -31,12 +32,10 @@ func newTelegramTestBot(t *testing.T, result any, options ...Option) (*Bot, <-ch
 		}
 
 		response.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(response).Encode(map[string]any{
+		td.CmpNoError(t, json.NewEncoder(response).Encode(map[string]any{
 			"ok":     true,
 			"result": result,
-		}); err != nil {
-			panic(fmt.Sprintf("encode Telegram test response: %v", err))
-		}
+		}), "encode Telegram test response")
 	}))
 	t.Cleanup(server.Close)
 
@@ -48,9 +47,7 @@ func newTelegramTestBot(t *testing.T, result any, options ...Option) (*Bot, <-ch
 	botOptions = append(botOptions, options...)
 
 	bot, err := New(testBotToken, botOptions...)
-	if err != nil {
-		t.Fatalf("New() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	return bot, requests
 }
@@ -58,16 +55,8 @@ func newTelegramTestBot(t *testing.T, result any, options ...Option) (*Bot, <-ch
 func receiveTelegramRequest(t *testing.T, requests <-chan telegramRequest) telegramRequest {
 	t.Helper()
 
-	select {
-	case request := <-requests:
-		if request.err != nil {
-			t.Fatalf("parse Telegram request: %v", request.err)
-		}
-
-		return request
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for Telegram request")
-
-		return telegramRequest{}
-	}
+	var request telegramRequest
+	td.Require(t).Recv(requests, td.Catch(&request, td.Ignore()), time.Second, "Telegram request")
+	td.Require(t).CmpNoError(request.err, "parse Telegram request")
+	return request
 }

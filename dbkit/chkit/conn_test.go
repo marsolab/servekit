@@ -56,10 +56,10 @@ func TestWithAuth(t *testing.T) {
 
 func TestWithConnectionPool(t *testing.T) {
 	tests := map[string]struct {
-		maxOpen     int
-		maxIdle     int
-		wantOpen    int
-		wantIdle    int
+		maxOpen  int
+		maxIdle  int
+		wantOpen int
+		wantIdle int
 	}{
 		"both positive": {
 			maxOpen:  100,
@@ -200,7 +200,7 @@ func TestConn_Health_MarkedUnhealthy(t *testing.T) {
 
 	err := c.Health(context.Background())
 
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "health check failed")
 	td.CmpContains(t, err.Error(), "disk full")
 }
@@ -213,7 +213,7 @@ func TestConn_MarkHealthy_ThenHealth(t *testing.T) {
 
 	// Confirm it is unhealthy first.
 	err := c.Health(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 
 	// Mark healthy and check again. Health will still fail because
 	// Conn.Conn is nil (Ping will fail), but the stored errBox should be clear.
@@ -316,7 +316,7 @@ func TestConn_Health_PingSuccess(t *testing.T) {
 	c := &Conn{Conn: &mockConn{pingErr: nil}}
 
 	err := c.Health(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 }
 
 func TestConn_Health_PingError(t *testing.T) {
@@ -324,7 +324,7 @@ func TestConn_Health_PingError(t *testing.T) {
 	c := &Conn{Conn: &mockConn{pingErr: errors.New("connection refused")}}
 
 	err := c.Health(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "health check failed")
 	td.CmpContains(t, err.Error(), "connection refused")
 }
@@ -339,7 +339,7 @@ func TestConn_Health_PingClickHouseException(t *testing.T) {
 	c := &Conn{Conn: &mockConn{pingErr: exc}}
 
 	err := c.Health(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "health check failed")
 	td.CmpContains(t, err.Error(), "999")
 	td.CmpContains(t, err.Error(), "test exception")
@@ -352,7 +352,7 @@ func TestConn_Health_MarkedHealthyThenPingSuccess(t *testing.T) {
 	c.MarkHealthy()
 
 	err := c.Health(context.Background())
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 }
 
 func TestConn_Health_MarkedHealthyThenPingFails(t *testing.T) {
@@ -362,7 +362,7 @@ func TestConn_Health_MarkedHealthyThenPingFails(t *testing.T) {
 	c.MarkHealthy()
 
 	err := c.Health(context.Background())
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.CmpContains(t, err.Error(), "network down")
 }
 
@@ -383,7 +383,7 @@ func TestNew_ConnectionFailure(t *testing.T) {
 	_, err := New("127.0.0.1:19999",
 		WithAuth("default", "default", ""),
 	)
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 }
 
 func TestNewDBSQL_ConnectionFailure(t *testing.T) {
@@ -391,5 +391,5 @@ func TestNewDBSQL_ConnectionFailure(t *testing.T) {
 	_, err := NewDBSQL("127.0.0.1:19999",
 		WithAuth("default", "default", ""),
 	)
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 }

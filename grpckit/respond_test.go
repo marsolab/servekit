@@ -173,7 +173,7 @@ func TestErrorGRPC_LogErrHook(t *testing.T) {
 	_, _ = ErrorGRPC[string](ctx, testErr)
 
 	td.CmpNotNil(t, hookedErr, "hook should have been called")
-	td.CmpTrue(t, errors.Is(hookedErr, testErr), "hooked error should match the original error")
+	td.Cmp(t, hookedErr, td.ErrorIs(testErr), "hooked error should match the original error")
 }
 
 func TestErrorGRPC_NoLogErrHook(t *testing.T) {

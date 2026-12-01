@@ -2,7 +2,6 @@ package tgkit
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -11,14 +10,19 @@ import (
 	"github.com/go-telegram/bot/models"
 )
 
-var (
+const (
 	// ErrInvalidMode is returned when a bot has an unsupported update mode.
-	ErrInvalidMode = errors.New("invalid telegram update mode")
+	ErrInvalidMode Error = "invalid telegram update mode"
 
 	// ErrInvalidBotConfig is returned when a bot option would produce an invalid
 	// runtime configuration.
-	ErrInvalidBotConfig = errors.New("invalid telegram bot configuration")
+	ErrInvalidBotConfig Error = "invalid telegram bot configuration"
 )
+
+// Error implements builtin error interface.
+type Error string
+
+func (e Error) Error() string { return string(e) }
 
 // Mode controls how a Bot receives Telegram updates.
 type Mode uint8
@@ -273,8 +277,10 @@ func (b *Bot) Serve(ctx context.Context) error {
 	switch b.mode {
 	case ModePolling:
 		b.Start(ctx)
+
 	case ModeWebhook:
 		b.StartWebhook(ctx)
+
 	default:
 		return fmt.Errorf("%w: %d", ErrInvalidMode, b.mode)
 	}

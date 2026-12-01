@@ -11,7 +11,6 @@ import (
 )
 
 func TestNewConstantBackoff(t *testing.T) {
-	td.NewT(t)
 
 	got := NewConstantBackoff(50*time.Millisecond, time.Second, 50*time.Millisecond)
 	td.Cmp(t, got, td.Struct(&ConstantBackoff{}, td.StructFields{
@@ -24,7 +23,6 @@ func TestNewConstantBackoff(t *testing.T) {
 }
 
 func Test_constantBackoff_Next(t *testing.T) {
-	td.NewT(t)
 
 	backoff := NewConstantBackoff(50*time.Millisecond, time.Second, 50*time.Millisecond)
 	result := backoff.Next(1)
@@ -34,7 +32,6 @@ func Test_constantBackoff_Next(t *testing.T) {
 }
 
 func TestNewLinearBackoff(t *testing.T) {
-	td.NewT(t)
 
 	got := NewLinearBackoff(50*time.Millisecond, time.Second, 50*time.Millisecond)
 	td.Cmp(t, got, td.Struct(&LinearBackoff{}, td.StructFields{
@@ -47,7 +44,6 @@ func TestNewLinearBackoff(t *testing.T) {
 }
 
 func Test_linearBackoff_Next(t *testing.T) {
-	td.NewT(t)
 
 	backoff := NewLinearBackoff(50*time.Millisecond, time.Second, 50*time.Millisecond)
 
@@ -71,7 +67,6 @@ func Test_linearBackoff_Next(t *testing.T) {
 }
 
 func TestNewExponentialBackoff(t *testing.T) {
-	td.NewT(t)
 
 	got := NewExponentialBackoff(2, 50*time.Millisecond, time.Second, 50*time.Millisecond)
 	td.Cmp(t, got, td.Struct(&ExponentialBackoff{}, td.StructFields{
@@ -85,7 +80,6 @@ func TestNewExponentialBackoff(t *testing.T) {
 }
 
 func Test_exponentialBackoff_Next(t *testing.T) {
-	td.NewT(t)
 
 	backoff := NewExponentialBackoff(2, 50*time.Millisecond, time.Second, 50*time.Millisecond)
 
@@ -128,7 +122,7 @@ func TestErrRetryLimitReached(t *testing.T) {
 	td.Cmp(t, err.Error(), "retry limit reached")
 
 	// Verify it satisfies the error interface.
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 }
 
 // --- RetryableError tests ---
@@ -289,7 +283,7 @@ func TestDo_NonRetryableErrorStopsImmediately(t *testing.T) {
 		return sentinel
 	})
 
-	td.Cmp(t, errors.Is(err, sentinel), true)
+	td.Cmp(t, err, td.ErrorIs(sentinel))
 	td.Cmp(t, calls, 1)
 }
 
@@ -300,7 +294,7 @@ func TestDo_RetryableErrorRetries(t *testing.T) {
 		return MarkRetryable(errors.New("try again"))
 	}, WithMaxAttempts(5))
 
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 	td.Cmp(t, calls, 5)
 }
 
@@ -309,7 +303,7 @@ func TestDo_ErrRetryLimitReached(t *testing.T) {
 		return MarkRetryable(errors.New("always fails"))
 	}, WithMaxAttempts(2))
 
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 }
 
 func TestDo_ContextCancellation(t *testing.T) {
@@ -321,7 +315,7 @@ func TestDo_ContextCancellation(t *testing.T) {
 			return MarkRetryable(errors.New("should not matter"))
 		})
 
-		td.Cmp(t, errors.Is(err, context.Canceled), true)
+		td.Cmp(t, err, td.ErrorIs(context.Canceled))
 	})
 
 	t.Run("context cancelled during backoff", func(t *testing.T) {
@@ -340,7 +334,7 @@ func TestDo_ContextCancellation(t *testing.T) {
 			return MarkRetryable(errors.New("transient"))
 		}, WithMaxAttempts(10), WithBackoff(StaticBackoff(5*time.Second)))
 
-		td.Cmp(t, errors.Is(err, context.Canceled), true)
+		td.Cmp(t, err, td.ErrorIs(context.Canceled))
 	})
 }
 
@@ -352,7 +346,7 @@ func TestDo_DefaultOptions(t *testing.T) {
 		return MarkRetryable(errors.New("fail"))
 	})
 
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 	td.Cmp(t, calls, 3)
 }
 
@@ -397,7 +391,7 @@ func TestDo_SingleAttempt(t *testing.T) {
 		return MarkRetryable(errors.New("fail"))
 	}, WithMaxAttempts(1))
 
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 	td.Cmp(t, calls, 1)
 }
 
@@ -409,7 +403,7 @@ func TestDo_ContextDeadlineExceeded(t *testing.T) {
 		return MarkRetryable(errors.New("slow"))
 	}, WithMaxAttempts(100), WithBackoff(StaticBackoff(time.Second)))
 
-	td.Cmp(t, errors.Is(err, context.DeadlineExceeded), true)
+	td.Cmp(t, err, td.ErrorIs(context.DeadlineExceeded))
 }
 
 func TestDo_ValueRetryableError(t *testing.T) {
@@ -421,6 +415,6 @@ func TestDo_ValueRetryableError(t *testing.T) {
 		return RetryableError{err: errors.New("value retryable")}
 	}, WithMaxAttempts(3))
 
-	td.Cmp(t, errors.Is(err, ErrRetryLimitReached), true)
+	td.Cmp(t, err, td.ErrorIs(ErrRetryLimitReached))
 	td.Cmp(t, calls, 3)
 }

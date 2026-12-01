@@ -2,12 +2,12 @@ package tgkit
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	telegram "github.com/go-telegram/bot"
+	"github.com/maxatome/go-testdeep/td"
 )
 
 func TestBotChannelValidatesChatID(t *testing.T) {
@@ -32,18 +32,12 @@ func TestBotChannelValidatesChatID(t *testing.T) {
 
 			channel, err := bot.Channel(test.chatID)
 			if test.wantErr {
-				if !errors.Is(err, ErrInvalidChatID) {
-					t.Fatalf("Channel() error = %v, want %v", err, ErrInvalidChatID)
-				}
+				td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidChatID))
 
 				return
 			}
-			if err != nil {
-				t.Fatalf("Channel() error = %v", err)
-			}
-			if channel.ID() != test.chatID {
-				t.Errorf("ID() = %v, want %v", channel.ID(), test.chatID)
-			}
+			td.Require(t).CmpNoError(err)
+			td.Cmp(t, channel.ID(), test.chatID)
 		})
 	}
 }
@@ -53,31 +47,19 @@ func TestChannelSendScopesMessageToChannel(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, map[string]any{"message_id": 42})
 	channel, err := bot.Channel(int64(-100123))
-	if err != nil {
-		t.Fatalf("Channel() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	message, err := channel.Send(context.Background(), telegram.SendMessageParams{
 		ChatID: "@ignored",
 		Text:   "Release shipped",
 	})
-	if err != nil {
-		t.Fatalf("Send() error = %v", err)
-	}
-	if message.ID != 42 {
-		t.Errorf("message ID = %d, want 42", message.ID)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, message.ID, 42)
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/sendMessage" {
-		t.Errorf("request path = %q", request.path)
-	}
-	if got := request.values.Get("chat_id"); got != "-100123" {
-		t.Errorf("chat_id = %q, want -100123", got)
-	}
-	if got := request.values.Get("text"); got != "Release shipped" {
-		t.Errorf("text = %q, want Release shipped", got)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/sendMessage")
+	td.Cmp(t, request.values.Get("chat_id"), "-100123")
+	td.Cmp(t, request.values.Get("text"), "Release shipped")
 }
 
 func TestChannelCreateSubscriptionInviteLink(t *testing.T) {
@@ -85,25 +67,17 @@ func TestChannelCreateSubscriptionInviteLink(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, map[string]any{"invite_link": "https://t.me/+paid"})
 	channel, err := bot.Channel("@members")
-	if err != nil {
-		t.Fatalf("Channel() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 
 	link, err := channel.CreateSubscriptionInviteLink(context.Background(), ChannelSubscription{
 		Name:       "Gold",
 		PriceStars: 250,
 	})
-	if err != nil {
-		t.Fatalf("CreateSubscriptionInviteLink() error = %v", err)
-	}
-	if link.InviteLink != "https://t.me/+paid" {
-		t.Errorf("invite link = %q", link.InviteLink)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, link.InviteLink, "https://t.me/+paid")
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/createChatSubscriptionInviteLink" {
-		t.Errorf("request path = %q", request.path)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/createChatSubscriptionInviteLink")
 	wants := map[string]string{
 		"chat_id":             "@members",
 		"name":                "Gold",
@@ -111,9 +85,7 @@ func TestChannelCreateSubscriptionInviteLink(t *testing.T) {
 		"subscription_price":  "250",
 	}
 	for key, want := range wants {
-		if got := request.values.Get(key); got != want {
-			t.Errorf("%s = %q, want %q", key, got, want)
-		}
+		td.Cmp(t, request.values.Get(key), want, key)
 	}
 }
 
@@ -122,9 +94,7 @@ func TestChannelCreateInviteLink(t *testing.T) {
 
 	bot, requests := newTelegramTestBot(t, map[string]any{"invite_link": "https://t.me/+invite"})
 	channel, err := bot.Channel("@members")
-	if err != nil {
-		t.Fatalf("Channel() error = %v", err)
-	}
+	td.Require(t).CmpNoError(err)
 	expiresAt := time.Unix(2_000_000_000, 0)
 
 	link, err := channel.CreateInviteLink(context.Background(), InviteLink{
@@ -132,17 +102,11 @@ func TestChannelCreateInviteLink(t *testing.T) {
 		ExpireAt:    expiresAt,
 		MemberLimit: 100,
 	})
-	if err != nil {
-		t.Fatalf("CreateInviteLink() error = %v", err)
-	}
-	if link.InviteLink != "https://t.me/+invite" {
-		t.Errorf("invite link = %q", link.InviteLink)
-	}
+	td.Require(t).CmpNoError(err)
+	td.Cmp(t, link.InviteLink, "https://t.me/+invite")
 
 	request := receiveTelegramRequest(t, requests)
-	if request.path != "/bot"+testBotToken+"/createChatInviteLink" {
-		t.Errorf("request path = %q", request.path)
-	}
+	td.Cmp(t, request.path, "/bot"+testBotToken+"/createChatInviteLink")
 	wants := map[string]string{
 		"chat_id":      "@members",
 		"name":         "Launch",
@@ -150,9 +114,7 @@ func TestChannelCreateInviteLink(t *testing.T) {
 		"member_limit": "100",
 	}
 	for key, want := range wants {
-		if got := request.values.Get(key); got != want {
-			t.Errorf("%s = %q, want %q", key, got, want)
-		}
+		td.Cmp(t, request.values.Get(key), want, key)
 	}
 }
 
@@ -193,11 +155,10 @@ func TestInviteLinkValidate(t *testing.T) {
 			t.Parallel()
 
 			err := test.invite.validate()
-			if test.wantErr && !errors.Is(err, ErrInvalidInviteLink) {
-				t.Fatalf("validate() error = %v, want %v", err, ErrInvalidInviteLink)
-			}
-			if !test.wantErr && err != nil {
-				t.Fatalf("validate() error = %v", err)
+			if test.wantErr {
+				td.Cmp(t, err, td.ErrorIs(ErrInvalidInviteLink))
+			} else {
+				td.CmpNoError(t, err)
 			}
 		})
 	}
@@ -219,9 +180,8 @@ func TestChannelSubscriptionValidate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			if err := subscription.validate(); !errors.Is(err, ErrInvalidSubscription) {
-				t.Fatalf("validate() error = %v, want %v", err, ErrInvalidSubscription)
-			}
+			err := subscription.validate()
+			td.Require(t).Cmp(err, td.ErrorIs(ErrInvalidSubscription))
 		})
 	}
 }
@@ -230,7 +190,5 @@ func TestCheckTelegramResultRejectsFalse(t *testing.T) {
 	t.Parallel()
 
 	err := checkTelegramResult("test operation", telegramResult(false), nil)
-	if !errors.Is(err, ErrRequestRejected) {
-		t.Fatalf("checkTelegramResult() error = %v, want %v", err, ErrRequestRejected)
-	}
+	td.Require(t).Cmp(err, td.ErrorIs(ErrRequestRejected))
 }

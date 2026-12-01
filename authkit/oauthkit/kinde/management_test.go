@@ -55,7 +55,7 @@ func TestManagementClient_GetUser(t *testing.T) {
 	mc := client.NewManagementClient()
 
 	user, err := mc.GetUser(context.Background(), "kp_user123")
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.CmpNotNil(t, user)
 	td.Cmp(t, user.ID, "kp_user123")
 	td.Cmp(t, user.Email, "test@example.com")
@@ -100,8 +100,8 @@ func TestManagementClient_ListUsers(t *testing.T) {
 	mc := client.NewManagementClient()
 
 	users, err := mc.ListUsers(context.Background())
-	td.CmpNil(t, err)
-	td.Cmp(t, len(users), 2)
+	td.CmpNoError(t, err)
+	td.CmpLen(t, users, 2)
 	td.Cmp(t, users[0].ID, "kp_user1")
 	td.Cmp(t, users[1].ID, "kp_user2")
 }
@@ -148,7 +148,7 @@ func TestManagementClient_GetOrganization(t *testing.T) {
 	mc := client.NewManagementClient()
 
 	org, err := mc.GetOrganization(context.Background(), "org_abc")
-	td.CmpNil(t, err)
+	td.CmpNoError(t, err)
 	td.CmpNotNil(t, org)
 	td.Cmp(t, org.Code, "org_abc")
 	td.Cmp(t, org.Name, "Test Org")
@@ -186,7 +186,7 @@ func TestManagementClient_NotFound(t *testing.T) {
 	mc := client.NewManagementClient()
 
 	_, err := mc.GetUser(context.Background(), "nonexistent")
-	td.CmpNotNil(t, err)
+	td.CmpError(t, err)
 	td.Cmp(t, err, td.ErrorIs(errkit.ErrNotFound))
 }
 
@@ -212,7 +212,7 @@ func TestMapHTTPError(t *testing.T) {
 
 	t.Run("unknown status", func(t *testing.T) {
 		err := mapHTTPError(http.StatusServiceUnavailable)
-		td.CmpNotNil(t, err)
+		td.CmpError(t, err)
 		td.CmpContains(t, err.Error(), "unexpected status 503")
 	})
 }

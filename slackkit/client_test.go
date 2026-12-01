@@ -149,5 +149,5 @@ func TestClient_PostMessageRejectsEmptyChannel(t *testing.T) {
 
 	_, err = client.PostMessage(context.Background(), "", *message)
 
-	td.Cmp(t, errors.Is(err, ErrNilChannel), true)
+	td.Cmp(t, err, td.ErrorIs(ErrNilChannel))
 }

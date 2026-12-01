@@ -25,18 +25,17 @@ func TestError_Error(t *testing.T) {
 }
 
 func TestNewNotification(t *testing.T) {
-	td.NewT(t)
 
 	t.Run("empty blocks", func(t *testing.T) {
 		notif, err := NewNotification()
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, notif.Blocks, []Block(nil))
 	})
 
 	t.Run("single valid header block", func(t *testing.T) {
 		block := NewHeader("Test Header", true)
 		notif, err := NewNotification(block)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, notif.Blocks, []Block{block})
 	})
 
@@ -44,7 +43,7 @@ func TestNewNotification(t *testing.T) {
 		header1 := NewHeader("Header 1", true)
 		header2 := NewHeader("Header 2", false)
 		notif, err := NewNotification(header1, header2)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, notif.Blocks, []Block{header1, header2})
 	})
 
@@ -134,22 +133,21 @@ func TestNewNotification(t *testing.T) {
 	t.Run("divider block", func(t *testing.T) {
 		divider := NewDivider()
 		notif, err := NewNotification(divider)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, notif, td.NotNil())
-		td.Cmp(t, len(notif.Blocks), 1)
+		td.CmpLen(t, notif.Blocks, 1)
 	})
 
 	t.Run("section block", func(t *testing.T) {
 		section := NewSection("Section", false)
 		notif, err := NewNotification(section)
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 		td.Cmp(t, notif, td.NotNil())
-		td.Cmp(t, len(notif.Blocks), 1)
+		td.CmpLen(t, notif.Blocks, 1)
 	})
 }
 
 func TestBlock_validate(t *testing.T) {
-	td.NewT(t)
 
 	t.Run("nil block", func(t *testing.T) {
 		var block *Block
@@ -210,18 +208,17 @@ func TestBlock_validate(t *testing.T) {
 	t.Run("valid header block", func(t *testing.T) {
 		block := NewHeader("Valid Header", true)
 		err := block.validate()
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 
 	t.Run("valid header block without emoji", func(t *testing.T) {
 		block := NewHeader("Valid Header", false)
 		err := block.validate()
-		td.CmpNil(t, err)
+		td.CmpNoError(t, err)
 	})
 }
 
 func TestNewHeader(t *testing.T) {
-	td.NewT(t)
 
 	t.Run("with emoji", func(t *testing.T) {
 		block := NewHeader("Test Header", true)
@@ -252,7 +249,6 @@ func TestNewHeader(t *testing.T) {
 }
 
 func TestNewDivider(t *testing.T) {
-	td.NewT(t)
 
 	block := NewDivider()
 	td.Cmp(t, block.Type, Divider)
@@ -260,7 +256,6 @@ func TestNewDivider(t *testing.T) {
 }
 
 func TestNewSection(t *testing.T) {
-	td.NewT(t)
 
 	t.Run("with emoji", func(t *testing.T) {
 		block := NewSection("Test Section", true)
