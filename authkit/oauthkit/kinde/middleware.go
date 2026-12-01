@@ -120,3 +120,8 @@ func extractBearerToken(r *http.Request) string {
 
 	return strings.TrimPrefix(auth, bearerPrefix)
 }
+
+// Subject returns the authenticated Kinde user ID, or an empty string.
+func (*Client) Subject(ctx context.Context) string {
+	return GetSubject(ctx)
+}

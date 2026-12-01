@@ -98,7 +98,39 @@ All database packages implement the `hc.HealthChecker` interface for health chec
 |---------|-------------|
 | [`authkit/jwtkit`](authkit/jwtkit/) | JWT token signing, verification, and claims validation using [cristalhq/jwt](https://github.com/cristalhq/jwt/v5) |
 | [`authkit/hashkit`](authkit/hashkit/) | Password hashing utilities |
-| [`authkit/oauthkit`](authkit/oauthkit/) | OAuth provider integrations (Kinde) |
+| [`authkit/oauthkit`](authkit/oauthkit/) | HTTP authentication with Kinde or Clerk |
+
+Register the provider flag during application startup. Clerk is the default and verifies
+session tokens from the Authorization header. Pass `-oauth-provider=kinde` to use Kinde. The example reads credentials from the application's environment.
+
+```go
+cfg := oauthkit.Config{
+    Kinde: oauthkit.KindeConfig{
+        Domain:       os.Getenv("KINDE_DOMAIN"),
+        ClientID:     os.Getenv("KINDE_CLIENT_ID"),
+        ClientSecret: os.Getenv("KINDE_CLIENT_SECRET"),
+        Options:      []kinde.Option{kinde.WithAudience(os.Getenv("KINDE_AUDIENCE"))},
+    },
+    Clerk: clerk.Config{
+        SecretKey:         os.Getenv("CLERK_SECRET_KEY"),
+        AuthorizedParties: []string{"https://app.example.com"},
+    },
+}
+cfg.RegisterFlags(flag.CommandLine)
+flag.Parse()
+
+provider, err := oauthkit.NewProvider(cfg)
+if err != nil {
+    return err
+}
+router.With(provider.AuthMiddleware()).Get("/me", func(w http.ResponseWriter, r *http.Request) {
+    httpkit.JSON(w, r, map[string]string{"userID": provider.Subject(r.Context())})
+})
+```
+
+For Clerk user management, construct an `oauthkit/clerk` client with
+`clerk.NewClient(cfg.Clerk)`. Its `Users` field exposes the user operations
+from the [Clerk Go SDK quickstart](https://clerk.com/docs/go/getting-started/quickstart).
 
 ### Error Handling
 
