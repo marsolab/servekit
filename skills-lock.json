@@ -1,10 +1,17 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "go-dev": {
       "source": "marsolab/skills",
       "sourceType": "github",
-      "computedHash": "a55a2f5c481ab9e7b641aed6e9886c6fc1a6ae220de909dd36505bd10477feff"
+      "computedHash": ""
+    },
+    "golang": {
+      "source": "marsolab/skills",
+      "commit": "3b488d8eea3e493a1559e595698612c29e5bb587",
+      "sourceType": "github",
+      "skillPath": "skills/golang/SKILL.md",
+      "computedHash": "a3b1fbbf040bdd89c0cc80e66651233f8586de0ae10d89de97ebd89c44e23676"
     }
   }
 }
