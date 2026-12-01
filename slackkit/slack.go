@@ -2,6 +2,7 @@ package slackkit
 
 import (
 	"fmt"
+	"slices"
 )
 
 const (
@@ -240,14 +241,14 @@ func WithAccessory(accessory SectionAccessory) BlockOption {
 // WithImageTitle sets an image block title.
 func WithImageTitle(title string, emoji bool) BlockOption {
 	return func(block *Block) {
-		block.Title = textPtr(NewPlainText(title, emoji))
+		block.Title = new(NewPlainText(title, emoji))
 	}
 }
 
 // WithExpand sets whether Slack should always expand section text.
 func WithExpand(expand bool) BlockOption {
 	return func(block *Block) {
-		block.Expand = boolPtr(expand)
+		block.Expand = new(expand)
 	}
 }
 
@@ -257,7 +258,7 @@ type TextOption func(*Text)
 // WithVerbatim controls Slack automatic parsing for markdown text objects.
 func WithVerbatim(verbatim bool) TextOption {
 	return func(text *Text) {
-		text.Verbatim = boolPtr(verbatim)
+		text.Verbatim = new(verbatim)
 	}
 }
 
@@ -297,7 +298,7 @@ func NewPlainText(text string, emoji bool) Text {
 	return Text{
 		Type:  PlainText,
 		Text:  text,
-		Emoji: boolPtr(emoji),
+		Emoji: new(emoji),
 	}
 }
 
@@ -319,7 +320,7 @@ func NewMarkdownText(text string, options ...TextOption) Text {
 func NewHeader(text string, emoji bool, options ...BlockOption) Block {
 	block := Block{
 		Type: Header,
-		Text: textPtr(NewPlainText(text, emoji)),
+		Text: new(NewPlainText(text, emoji)),
 	}
 
 	for _, option := range options {
@@ -346,7 +347,7 @@ func NewDivider(options ...BlockOption) Block {
 func NewSection(text string, emoji bool, options ...BlockOption) Block {
 	block := Block{
 		Type: Section,
-		Text: textPtr(NewPlainText(text, emoji)),
+		Text: new(NewPlainText(text, emoji)),
 	}
 
 	for _, option := range options {
@@ -360,7 +361,7 @@ func NewSection(text string, emoji bool, options ...BlockOption) Block {
 func NewMarkdownSection(text string, options ...BlockOption) Block {
 	block := Block{
 		Type: Section,
-		Text: textPtr(NewMarkdownText(text)),
+		Text: new(NewMarkdownText(text)),
 	}
 
 	for _, option := range options {
@@ -450,7 +451,7 @@ func NewActions(elements ...ActionElement) Block {
 func NewButton(text, actionID string, options ...ButtonOption) Button {
 	button := Button{
 		Type:     ButtonElement,
-		Text:     textPtr(NewPlainText(text, true)),
+		Text:     new(NewPlainText(text, true)),
 		ActionID: actionID,
 	}
 
@@ -613,7 +614,7 @@ func (t *Text) validate(allowedTypes ...TextType) error {
 		return ErrInvalidBlockTextStyle
 	}
 
-	if !containsTextType(allowedTypes, t.Type) {
+	if !slices.Contains(allowedTypes, t.Type) {
 		return ErrInvalidBlockTextType
 	}
 
@@ -743,21 +744,3 @@ func (Button) sectionAccessory() {}
 func (Button) actionElement() {}
 
 func (ContextText) contextElement() {}
-
-func containsTextType(types []TextType, textType TextType) bool {
-	for _, typ := range types {
-		if typ == textType {
-			return true
-		}
-	}
-
-	return false
-}
-
-func boolPtr(value bool) *bool {
-	return &value
-}
-
-func textPtr(value Text) *Text {
-	return &value
-}

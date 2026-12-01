@@ -94,6 +94,11 @@ func LoggingMiddleware(logger *slog.Logger) Middleware {
 
 // MetricsMiddleware represents HTTP metrics collecting middlewares.
 func MetricsMiddleware() Middleware {
+	const (
+		quantile95 = 0.95
+		quantile99 = 0.99
+	)
+
 	return func(next http.Handler) http.Handler {
 		fn := func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
@@ -108,7 +113,7 @@ func MetricsMiddleware() Middleware {
 			httpReqDur := httpReqDurationStr(r.Method, route, status)
 			httpReqTotal := httpReqTotalStr(r.Method, route, status)
 
-			metrics.GetOrCreateSummaryExt(httpReqDur, 5*time.Minute, []float64{0.95, 0.99}).
+			metrics.GetOrCreateSummaryExt(httpReqDur, 5*time.Minute, []float64{quantile95, quantile99}).
 				UpdateDuration(start)
 
 			metrics.GetOrCreateCounter(httpReqTotal).

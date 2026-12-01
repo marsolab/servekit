@@ -126,9 +126,7 @@ func New(addr string, opts ...Option) (*Conn, error) {
 	ctx := context.Background()
 
 	if err := conn.Ping(ctx); err != nil {
-		var exception *clickhouse.Exception
-
-		if errors.As(err, &exception) {
+		if exception, ok := errors.AsType[*clickhouse.Exception](err); ok {
 			return nil, fmt.Errorf("clickhouse: [%d] %s \n%s", exception.Code, exception.Message, exception.StackTrace)
 		}
 
@@ -186,9 +184,7 @@ func (c *Conn) Health(ctx context.Context) error {
 	}
 
 	if err := c.Ping(ctx); err != nil {
-		var exception *clickhouse.Exception
-
-		if errors.As(err, &exception) {
+		if exception, ok := errors.AsType[*clickhouse.Exception](err); ok {
 			return fmt.Errorf("clickhouse: health check failed: [%d] %s \n%s",
 				exception.Code, exception.Message, exception.StackTrace,
 			)

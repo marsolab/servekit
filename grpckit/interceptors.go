@@ -65,6 +65,11 @@ func LoggingInterceptor(logger *slog.Logger) grpc.UnaryServerInterceptor {
 }
 
 func MetricsInterceptor() grpc.UnaryServerInterceptor {
+	const (
+		quantile95 = 0.95
+		quantile99 = 0.99
+	)
+
 	return func(
 		ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler,
 	) (any, error) {
@@ -85,7 +90,7 @@ func MetricsInterceptor() grpc.UnaryServerInterceptor {
 		metrics.GetOrCreateCounter(httpReqTotal).
 			Inc()
 
-		metrics.GetOrCreateSummaryExt(grpcReqDur, 5*time.Minute, []float64{0.95, 0.99}).
+		metrics.GetOrCreateSummaryExt(grpcReqDur, 5*time.Minute, []float64{quantile95, quantile99}).
 			UpdateDuration(start)
 
 		return resp, err

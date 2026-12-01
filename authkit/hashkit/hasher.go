@@ -34,15 +34,7 @@ type Option func(hasher *BCryptHasher)
 // If provided cost exceed out of acceptable boundary
 // then min or max cost wil be set.
 func WithCost(cost int) Option {
-	c := cost
-
-	if c < bcrypt.MinCost {
-		c = bcrypt.MinCost
-	}
-
-	if c > bcrypt.MaxCost {
-		c = bcrypt.MaxCost
-	}
+	c := min(max(cost, bcrypt.MinCost), bcrypt.MaxCost)
 
 	return func(h *BCryptHasher) {
 		h.cost = c

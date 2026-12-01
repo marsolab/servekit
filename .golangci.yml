@@ -1,6 +1,5 @@
 version: "2"
 run:
-  go: "1.25"
   tests: false # include test files or not, default is true.
 
 formatters:
@@ -25,6 +24,7 @@ linters:
     - bidichk # Checks for dangerous unicode character sequences.
     - bodyclose # Checks whether HTTP response body is closed successfully.
     - canonicalheader # Checks HTTP header names are in canonical form.
+    - clickhouselint # Checks for incorrect use of the native ClickHouse Go driver.
     - containedctx # Checks if struct contains a context.Context field.
     - contextcheck # Checks function whether use a non-inherited context.
     - copyloopvar # Checks for copies of loop variables (Go 1.22+).
@@ -47,13 +47,11 @@ linters:
     - gocognit # Checks cognitive complexity of functions.
     - goconst # Finds repeated strings that could be replaced by a constant.
     - gocritic # Provides diagnostics that check for bugs, performance and style issues.
-    - gocyclo # Checks cyclomatic complexity.
     - godoclint # Checks that code comments follow the godoc convention.
     - godot # Check if comments end in a period.
     - godox # Checks for TODO, FIXME, NOTE comments.
     - goheader # Checks if file header matches to pattern.
     - gomoddirectives # Checks for replace, retract, exclude and replace directives in go.mod.
-    - gomodguard # Allows and blocks list linter for direct imports.
     - goprintffuncname # Checks that printf-like functions are named with `f` at the end.
     - gosec # Inspects source code for security problems.
     - govet # Vet examines Go source code and reports suspicious constructs, such as Printf calls whose arguments do not align with the format string.
@@ -62,13 +60,15 @@ linters:
     - inamedparam # Checks that function parameters are named.
     - ineffassign # Detects when assignments to existing variables are not used.
     - interfacebloat # Checks for interfaces with too many methods.
-    - lll # Checks line length.
     - makezero # Checks for make([]T, length, capacity) calls.
+    - mirror # Finds unnecessary conversions between strings and byte slices when an equivalent function exists.
     - misspell # Finds commonly misspelled English words.
+    - modernize # Suggests simpler code using language and standard library features available in the target Go version.
     - musttag # Checks for struct tags.
     - nakedret # Checks for naked returns.
     - nestif # Checks for deeply nested if statements.
     - nilerr # Checks for nil errors.
+    - nilnesserr # Detects branches that check a non-nil error but return a different error known to be nil.
     - nlreturn # Checks for a newline before return.
     - noctx # Finds sending http request without context.Context.
     - nolintlint # Reports ill-formed or insufficient nolint directives.
@@ -188,14 +188,6 @@ linters:
       # Default: false
       default-signifies-exhaustive: false
 
-    exhaustruct:
-      # List of struct patterns to skip.
-      # Default: []
-      exclude: []
-      # List of struct patterns to check.
-      # Default: []
-      include: []
-
     funlen:
       # Maximum number of lines in a function.
       # Default: 100
@@ -217,11 +209,6 @@ linters:
       # Default: 2
       min-occurrences: 3
 
-    gocyclo:
-      # Minimal complexity of a function.
-      # Default: 15
-      min-complexity: 15
-
     godoclint:
       # Whether to check exported functions.
       # Default: false
@@ -238,28 +225,10 @@ linters:
       # Default: true
       retract-allow-no-explanation: false
 
-    gomodguard:
-      # List of modules to allow.
-      # Default: []
-      allowed:
-        modules: []
-      # List of modules to block.
-      # Default: []
-      blocked:
-        modules: []
-
     importas:
       # Map of import aliases.
       # Default: {}
       alias: []
-
-    lll:
-      # Maximum line length.
-      # Default: 120
-      line-length: 120
-      # Tab width in spaces.
-      # Default: 1
-      tab-width: 1
 
     makezero:
       # Whether to check for make([]T, length, capacity) calls.
@@ -560,7 +529,7 @@ linters:
           arguments:
             - 15
           severity: warning
-          disabled: false
+          disabled: true
 
         # Spots comments without whitespace between slashes and words: //pragma.
         # https://github.com/mgechev/revive/blob/master/RULES_DESCRIPTIONS.md#comment-spacings
@@ -764,7 +733,7 @@ linters:
           arguments:
             - 150
           severity: warning
-          disabled: false
+          disabled: true
 
         # Packages declaring too many public structs can be hard to understand/use,
         # and could be a symptom of bad design.

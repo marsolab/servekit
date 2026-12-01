@@ -118,13 +118,14 @@ func (e *Evolver) MutateSchema() (eErr error) {
 		return err
 	}
 
-	if err := e.db.QueryRowContext(ctx, querySelectSchemaVersionInfo).Scan(
+	scanErr := e.db.QueryRowContext(ctx, querySelectSchemaVersionInfo).Scan(
 		&schemaVersionInfo.ID,
 		&schemaVersionInfo.Version,
 		&schemaVersionInfo.CreatedAt,
 		&schemaVersionInfo.UpdatedAt,
-	); err != nil {
-		return fmt.Errorf("get schema_version info: %w", err)
+	)
+	if scanErr != nil {
+		return fmt.Errorf("get schema_version info: %w", scanErr)
 	}
 
 	mutations, loadErr := e.loadMutations()
