@@ -43,6 +43,24 @@
 .idea/**/gradle.xml
 .idea/**/libraries
 
+# Mongo Explorer plugin
+.idea/**/mongoSettings.xml
+
+# SonarLint plugin
+.idea/sonarlint/
+
+# mpeltonen/sbt-idea plugin
+.idea_modules/
+
+# Cursive Clojure plugin
+.idea/replstate.xml
+
+# Editor-based Rest Client
+.idea/httpRequests
+
+# Android studio 3.1+ serialized cache file
+.idea/caches/build_file_checksums.ser
+
 # Gradle and Maven with auto-import
 # When using Gradle or Maven with auto-import, you should exclude module files,
 # since they will be recreated, and may cause churn.  Uncomment if using
@@ -59,38 +77,20 @@
 # CMake
 cmake-build-*/
 
-# Mongo Explorer plugin
-.idea/**/mongoSettings.xml
-
 # File-based project format
 *.iws
 
 # IntelliJ
 out/
 
-# mpeltonen/sbt-idea plugin
-.idea_modules/
-
 # JIRA plugin
 atlassian-ide-plugin.xml
-
-# Cursive Clojure plugin
-.idea/replstate.xml
-
-# SonarLint plugin
-.idea/sonarlint/
 
 # Crashlytics plugin (for Android Studio and IntelliJ)
 com_crashlytics_export_strings.xml
 crashlytics.properties
 crashlytics-build.properties
 fabric.properties
-
-# Editor-based Rest Client
-.idea/httpRequests
-
-# Android studio 3.1+ serialized cache file
-.idea/caches/build_file_checksums.ser
 
 ### Emacs template
 # -*- mode: gitignore; -*-
@@ -141,7 +141,6 @@ flycheck_*.el
 
 # network security
 /network-security.data
-
 
 ### VisualStudio template
 ## Ignore Visual Studio temporary files, build results, and
@@ -659,4 +658,3 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
-
