@@ -127,10 +127,12 @@ func New(addr string, opts ...Option) (*Conn, error) {
 
 	if err := conn.Ping(ctx); err != nil {
 		if exception, ok := errors.AsType[*clickhouse.Exception](err); ok {
-			return nil, fmt.Errorf("clickhouse: [%d] %s \n%s", exception.Code, exception.Message, exception.StackTrace)
+			err = fmt.Errorf("clickhouse: [%d] %s \n%s", exception.Code, exception.Message, exception.StackTrace)
+		} else {
+			err = fmt.Errorf("clickhouse: %w", err)
 		}
 
-		return nil, fmt.Errorf("clickhouse: %w", err)
+		return nil, errors.Join(err, conn.Close())
 	}
 
 	return &Conn{Conn: conn}, nil
@@ -157,7 +159,7 @@ func NewDBSQL(addr string, opts ...Option) (*sql.DB, error) {
 	db := clickhouse.OpenDB(&options)
 
 	if err := db.PingContext(context.Background()); err != nil {
-		return nil, fmt.Errorf("clickhouse: open connection to database: %w", err)
+		return nil, errors.Join(fmt.Errorf("clickhouse: open connection to database: %w", err), db.Close())
 	}
 
 	return db, nil

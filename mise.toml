@@ -1,6 +1,7 @@
 [tools]
 go = "1.27"
 golangci-lint = "2.15.0"
+"go:github.com/kojah/gohawk" = "0.8.1"
 
 [tasks.build]
 description = "Build all packages"
@@ -21,3 +22,11 @@ run = "golangci-lint run --timeout=3m"
 [tasks."lint:fix"]
 description = "Apply automatic lint fixes"
 run = "golangci-lint run --timeout=3m --fix"
+
+[tasks.gohawk]
+description = "Check concurrency and resource lifetimes with GoHawk"
+run = "gohawk ./..."
+
+[tasks.goleak]
+description = "Check for goroutines left running after each package's tests"
+run = "go run -tags=goleak ./internal/cmd/goleak"

@@ -25,6 +25,7 @@ require (
 	github.com/resend/resend-go/v2 v2.28.0
 	github.com/rs/xid v1.6.0
 	go.mongodb.org/mongo-driver v1.17.10
+	go.uber.org/goleak v1.3.0
 	golang.org/x/crypto v0.61.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.86.0

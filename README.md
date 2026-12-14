@@ -195,7 +195,7 @@ listener := httpkit.NewListenerHTTP(":8080",
 
 ## Development
 
-Install [mise](https://mise.jdx.dev/), then run these commands from the repository root.
+Install [mise](https://mise.jdx.dev/) to manage Go, golangci-lint, and [GoHawk](https://github.com/kojah/gohawk). Go installs [Uber’s goleak](https://pkg.go.dev/go.uber.org/goleak) as a test dependency. Run these commands from the repository root.
 
 ```bash
 mise trust
@@ -204,7 +204,11 @@ mise run build
 mise run test       # Coverage, as on main.
 mise run test:race  # Coverage and race detection, as on pull requests.
 mise run lint
+mise run gohawk     # Check concurrency and resource lifetimes.
+mise run goleak     # Run uncached tests and check for leaked goroutines.
 ```
+
+`mise run goleak` uses a temporary Go test overlay to add `goleak.VerifyTestMain` to each package with tests. New packages are discovered automatically. If a package defines its own `TestMain`, integrate the leak check there and exclude that package from the overlay in [internal/cmd/goleak/main.go](internal/cmd/goleak/main.go).
 
 Use `mise run lint:fix` to apply automatic fixes. To run a single test, use the project's Go toolchain directly.
 
