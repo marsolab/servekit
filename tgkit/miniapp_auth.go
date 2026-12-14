@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -65,14 +65,14 @@ const (
 //nolint:tagliatelle // Telegram Mini Apps use snake_case fields.
 type MiniAppUser struct {
 	ID                    int64  `json:"id"`
-	IsBot                 bool   `json:"is_bot,omitempty"`
+	IsBot                 bool   `json:"is_bot,omitzero"`
 	FirstName             string `json:"first_name"`
 	LastName              string `json:"last_name,omitempty"`
 	Username              string `json:"username,omitempty"`
 	LanguageCode          string `json:"language_code,omitempty"`
-	IsPremium             bool   `json:"is_premium,omitempty"`
-	AddedToAttachmentMenu bool   `json:"added_to_attachment_menu,omitempty"`
-	AllowsWriteToPM       bool   `json:"allows_write_to_pm,omitempty"`
+	IsPremium             bool   `json:"is_premium,omitzero"`
+	AddedToAttachmentMenu bool   `json:"added_to_attachment_menu,omitzero"`
+	AllowsWriteToPM       bool   `json:"allows_write_to_pm,omitzero"`
 	PhotoURL              string `json:"photo_url,omitempty"`
 }
 

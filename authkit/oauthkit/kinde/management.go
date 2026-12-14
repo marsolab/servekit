@@ -3,7 +3,7 @@ package kinde
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -147,7 +147,7 @@ func (mc *ManagementClient) do(ctx context.Context, r apiRequest) error {
 	}
 
 	if r.result != nil {
-		if err := json.NewDecoder(resp.Body).Decode(r.result); err != nil {
+		if err := json.UnmarshalRead(resp.Body, r.result); err != nil {
 			return fmt.Errorf("kinde management: decode response: %w", err)
 		}
 	}
@@ -162,7 +162,7 @@ func encodeBody(body any) (io.Reader, error) {
 
 	var buf bytes.Buffer
 
-	if err := json.NewEncoder(&buf).Encode(body); err != nil {
+	if err := json.MarshalWrite(&buf, body); err != nil {
 		return nil, fmt.Errorf("kinde management: encode request body: %w", err)
 	}
 

@@ -1,7 +1,7 @@
 package slackkit
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/maxatome/go-testdeep/td"

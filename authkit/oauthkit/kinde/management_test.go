@@ -2,7 +2,7 @@ package kinde
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,7 +17,7 @@ func TestManagementClient_GetUser(t *testing.T) {
 
 	mux.HandleFunc("POST /oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "mgmt-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -31,7 +31,7 @@ func TestManagementClient_GetUser(t *testing.T) {
 		td.Cmp(t, userID, "kp_user123")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(User{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, User{ //nolint:errcheck // Test helper.
 			ID:        "kp_user123",
 			Email:     "test@example.com",
 			FirstName: "Test",
@@ -67,7 +67,7 @@ func TestManagementClient_ListUsers(t *testing.T) {
 
 	mux.HandleFunc("POST /oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "mgmt-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -76,7 +76,7 @@ func TestManagementClient_ListUsers(t *testing.T) {
 
 	mux.HandleFunc("GET /api/v1/users", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, map[string]any{ //nolint:errcheck // Test helper.
 			"users": []User{
 				{ID: "kp_user1", Email: "user1@example.com"},
 				{ID: "kp_user2", Email: "user2@example.com"},
@@ -111,7 +111,7 @@ func TestManagementClient_GetOrganization(t *testing.T) {
 
 	mux.HandleFunc("POST /oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "mgmt-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -123,7 +123,7 @@ func TestManagementClient_GetOrganization(t *testing.T) {
 		td.Cmp(t, orgCode, "org_abc")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, map[string]any{ //nolint:errcheck // Test helper.
 			"organization": Organization{
 				Code:   "org_abc",
 				Name:   "Test Org",
@@ -159,7 +159,7 @@ func TestManagementClient_NotFound(t *testing.T) {
 
 	mux.HandleFunc("POST /oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "mgmt-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,

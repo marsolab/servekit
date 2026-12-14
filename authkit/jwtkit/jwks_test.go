@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -42,7 +42,7 @@ func TestJWKSProvider(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		td.CmpNil(t, json.NewEncoder(w).Encode(keyStore))
+		td.CmpNil(t, json.MarshalWrite(w, keyStore))
 	}))
 	t.Cleanup(server.Close)
 
@@ -215,4 +215,24 @@ func ExampleNewJWKSProvider() {
 	// token := "a.jwt.token"
 	// parsedToken, err := provider.ParseVerify(token)
 	_ = provider
+}
+
+func TestJWKSProvider_InvalidDocument(t *testing.T) {
+	for name, body := range map[string]string{
+		"duplicate":  `{"keys":[],"keys":[]}`,
+		"trailing":   `{"keys":[]} {}`,
+		"wrong case": `{"KEYS":[]}`,
+		"null":       `null`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, err := fmt.Fprint(w, body)
+				td.CmpNoError(t, err)
+			}))
+			defer server.Close()
+
+			_, err := jwtkit.NewJWKSProvider(server.URL, time.Minute)
+			td.CmpError(t, err)
+		})
+	}
 }

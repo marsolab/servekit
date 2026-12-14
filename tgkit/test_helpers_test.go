@@ -1,7 +1,7 @@
 package tgkit
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -32,7 +32,7 @@ func newTelegramTestBot(t *testing.T, result any, options ...Option) (*Bot, <-ch
 		}
 
 		response.Header().Set("Content-Type", "application/json")
-		td.CmpNoError(t, json.NewEncoder(response).Encode(map[string]any{
+		td.CmpNoError(t, json.MarshalWrite(response, map[string]any{
 			"ok":     true,
 			"result": result,
 		}), "encode Telegram test response")

@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/rsa"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/big"
@@ -117,9 +117,17 @@ func (p *JWKSProvider) fetchJWKS(ctx context.Context) error {
 		return fmt.Errorf("fetch jwks: unexpected status code: %d", resp.StatusCode)
 	}
 
-	if err := json.NewDecoder(resp.Body).Decode(&p.keyStore); err != nil {
+	var store KeyStore
+
+	if err := json.UnmarshalRead(resp.Body, &store); err != nil {
 		return fmt.Errorf("decode jwks: %w", err)
 	}
+
+	if store.Keys == nil {
+		return errors.New("decode jwks: missing keys array")
+	}
+
+	p.keyStore = &store
 
 	return nil
 }

@@ -2,7 +2,7 @@ package kinde
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -129,7 +129,7 @@ func (c *Client) discoverOIDC(ctx context.Context) error {
 	}
 
 	var oidc OIDCConfig
-	if err := json.NewDecoder(resp.Body).Decode(&oidc); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &oidc); err != nil {
 		return fmt.Errorf("decode discovery document: %w", err)
 	}
 

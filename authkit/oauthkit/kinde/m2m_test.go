@@ -2,7 +2,7 @@ package kinde
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -34,7 +34,7 @@ func TestM2MClient_Token(t *testing.T) {
 		td.Cmp(t, r.FormValue("client_secret"), "test-client-secret")
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "m2m-access-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -74,7 +74,7 @@ func TestM2MClient_Token_ShortLivedNotImmediatelyExpired(t *testing.T) {
 		callCount.Add(1)
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "short-lived-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   2, // Short-lived: buffer is capped at half (1s), so token lives ~1s.
@@ -113,7 +113,7 @@ func TestM2MClient_Token_Concurrent(t *testing.T) {
 		callCount.Add(1)
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "concurrent-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -170,7 +170,7 @@ func TestM2MClient_Token_ServerError(t *testing.T) {
 func TestM2MClient_Token_EmptyAccessToken(t *testing.T) {
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "",
 			TokenType:   "Bearer",
 			ExpiresIn:   3600,
@@ -198,7 +198,7 @@ func TestM2MClient_Token_EmptyAccessToken(t *testing.T) {
 func TestM2MClient_Token_ZeroExpiresIn(t *testing.T) {
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(tokenResponse{ //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, tokenResponse{ //nolint:errcheck // Test helper.
 			AccessToken: "some-token",
 			TokenType:   "Bearer",
 			ExpiresIn:   0,

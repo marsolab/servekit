@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -48,7 +48,7 @@ func newMiddlewareTestEnv(t *testing.T) *middlewareTestEnv {
 
 	jwksServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(keyStore) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, keyStore) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(jwksServer.Close)
 
@@ -64,7 +64,7 @@ func newMiddlewareTestEnv(t *testing.T) *middlewareTestEnv {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(oidcConfig) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, oidcConfig) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(oidcServer.Close)
 

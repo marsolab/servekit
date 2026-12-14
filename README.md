@@ -12,7 +12,7 @@ A collection of reusable Go components for building HTTP and gRPC APIs. Designed
 go get github.com/marsolab/servekit
 ```
 
-Requires **Go 1.25+**.
+Requires **Go 1.27+**.
 
 ## Quick Start
 
@@ -167,14 +167,20 @@ Standardized response functions for both HTTP and gRPC:
 
 ```go
 // HTTP responses.
-httpkit.JSON(w, http.StatusOK, data)
-httpkit.HTML(w, http.StatusOK, template, data)
-httpkit.TEXT(w, http.StatusOK, "ok")
+httpkit.JSON(w, r, data)
+httpkit.HTML(w, r, htmlBytes)
+httpkit.TEXT(w, r, []byte("ok"))
 httpkit.ErrorHTTP(w, r, err) // maps errkit errors to HTTP status codes automatically
 
 // gRPC responses.
 grpckit.Error(err) // maps errkit errors to gRPC status codes
 ```
+
+### JSON v2 compatibility
+
+Servekit uses [Go JSON v2](https://go.dev/blog/jsonv2). `httpkit.JSON` keeps deterministic map ordering, HTML escaping, and a trailing newline. Nil slices and maps generally encode as `[]` and `{}`. Use `omitzero` to omit false or zero fields and specify a format for `time.Duration` fields, such as `json:"timeout,format:units"`.
+
+Servekit's JSON decoders match field names case-sensitively and reject duplicate names, invalid UTF-8, and trailing JSON values.
 
 ## Health Checks
 

@@ -1,7 +1,7 @@
 package oauthkit_test
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"net/http"
@@ -19,7 +19,7 @@ func TestProviderSelection(t *testing.T) {
 		switch r.URL.Path {
 		case "/.well-known/openid-configuration":
 			issuer := "http://" + r.Host
-			td.CmpNoError(t, json.NewEncoder(w).Encode(kinde.OIDCConfig{Issuer: issuer, JWKSURI: issuer + "/jwks"}))
+			td.CmpNoError(t, json.MarshalWrite(w, kinde.OIDCConfig{Issuer: issuer, JWKSURI: issuer + "/jwks"}))
 		case "/jwks":
 			fmt.Fprint(w, `{"keys":[]}`)
 		default:

@@ -2,7 +2,7 @@ package kinde
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -119,7 +119,7 @@ func (m *M2MClient) tokenRequest(ctx context.Context) error {
 	}
 
 	var tokenResp tokenResponse
-	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &tokenResp); err != nil {
 		return fmt.Errorf("kinde m2m: decode token response: %w", err)
 	}
 

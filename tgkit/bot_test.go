@@ -2,7 +2,7 @@ package tgkit
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -214,7 +214,7 @@ func TestBotServePollingDispatchesUpdate(t *testing.T) {
 		}
 
 		response.Header().Set("Content-Type", "application/json")
-		td.CmpNoError(t, json.NewEncoder(response).Encode(map[string]any{
+		td.CmpNoError(t, json.MarshalWrite(response, map[string]any{
 			"ok": true,
 			"result": []map[string]any{
 				{"update_id": 84},

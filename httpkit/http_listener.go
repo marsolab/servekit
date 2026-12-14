@@ -3,7 +3,6 @@ package httpkit
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -370,39 +369,25 @@ func (l *ListenerHTTP) healthCheckHandler(w http.ResponseWriter, r *http.Request
 }
 
 func (l *ListenerHTTP) healthCheckHandlerJSON(w http.ResponseWriter, r *http.Request) {
-	if err := l.health.Health(r.Context()); err != nil {
-		encodeErr := json.NewEncoder(w).Encode(map[string]string{
-			"status":  "503 Service Unavailable",
-			"message": "Service is temporarily unavailable. Please try again later.",
-		})
-		if encodeErr != nil {
-			ctxkit.GetLogErrHook(r.Context())(errors.Join(err, encodeErr))
+	if l.health != nil {
+		if err := l.health.Health(r.Context()); err != nil {
+			if hook := ctxkit.GetLogErrHook(r.Context()); hook != nil {
+				hook(err)
+			}
 
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			JSON(w, r, map[string]string{
+				"status":  "503 Service Unavailable",
+				"message": "Service is temporarily unavailable. Please try again later.",
+			}, WithStatus(http.StatusServiceUnavailable))
 
 			return
 		}
-
-		ctxkit.GetLogErrHook(r.Context())(err)
-
-		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
-
-		return
 	}
 
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-
-	err := json.NewEncoder(w).Encode(map[string]string{
+	JSON(w, r, map[string]string{
 		"status":  "200 OK",
 		"message": "Service is healthy",
 	})
-	if err != nil {
-		ctxkit.GetLogErrHook(r.Context())(err)
-
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-
-		return
-	}
 }
 
 func (l *ListenerHTTP) healthCheckHandlerHTML(w http.ResponseWriter, r *http.Request) {

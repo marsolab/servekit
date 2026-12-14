@@ -29,7 +29,7 @@ func (c *AccessTokenClaims) HasPermission(perm string) bool {
 type IDTokenClaims struct {
 	jwt.RegisteredClaims
 	Email         string   `json:"email,omitempty"`
-	EmailVerified bool     `json:"email_verified,omitempty"` //nolint:tagliatelle // OIDC standard claim.
+	EmailVerified bool     `json:"email_verified,omitzero"` //nolint:tagliatelle // OIDC standard claim.
 	Name          string   `json:"name,omitempty"`
 	GivenName     string   `json:"given_name,omitempty"`  //nolint:tagliatelle // OIDC standard claim.
 	FamilyName    string   `json:"family_name,omitempty"` //nolint:tagliatelle // OIDC standard claim.

@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -45,7 +45,7 @@ func newTestEnv(t *testing.T) *testEnv {
 
 	jwksServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(keyStore) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, keyStore) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(jwksServer.Close)
 
@@ -64,7 +64,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(oidcConfig) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, oidcConfig) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(oidcServer.Close)
 
@@ -106,7 +106,7 @@ func TestNewClient_DiscoveryFailure(t *testing.T) {
 func TestNewClient_MissingIssuer(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(OIDCConfig{JWKSURI: "https://example.com/jwks"}) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, OIDCConfig{JWKSURI: "https://example.com/jwks"}) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(server.Close)
 
@@ -118,7 +118,7 @@ func TestNewClient_MissingIssuer(t *testing.T) {
 func TestNewClient_MissingJWKSURI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(OIDCConfig{Issuer: "https://test.kinde.com"}) //nolint:errcheck // Test helper.
+		json.MarshalWrite(w, OIDCConfig{Issuer: "https://test.kinde.com"}) //nolint:errcheck // Test helper.
 	}))
 	t.Cleanup(server.Close)
 

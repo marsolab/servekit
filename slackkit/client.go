@@ -3,7 +3,7 @@ package slackkit
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -142,7 +142,7 @@ func (c *Client) PostMessage(ctx context.Context, channel string, message Notifi
 		return response, err
 	}
 
-	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &response); err != nil {
 		return response, fmt.Errorf("slack api: decode response: %w", err)
 	}
 

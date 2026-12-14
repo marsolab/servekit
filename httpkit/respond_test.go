@@ -2,7 +2,7 @@ package httpkit
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"html/template"
@@ -484,4 +484,13 @@ func BenchmarkNewResponseOptions(b *testing.B) {
 	for b.Loop() {
 		NewResponseOptions(w)
 	}
+}
+
+func TestJSON_V2Response(t *testing.T) {
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+
+	JSON(w, r, map[string]any{"text": "<&>", "items": []string(nil)})
+
+	td.Cmp(t, w.Body.String(), `{"items":[],"text":"\u003c\u0026\u003e"}`+"\n")
 }

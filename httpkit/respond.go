@@ -3,7 +3,8 @@ package httpkit
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"html/template"
 	"net/http"
@@ -169,10 +170,9 @@ func JSON(w http.ResponseWriter, r *http.Request, v any, options ...ResponseOpti
 	// Buffer the JSON first to detect encoding errors before writing headers.
 	var buf bytes.Buffer
 
-	coder := json.NewEncoder(&buf)
-	coder.SetEscapeHTML(true)
+	encoder := jsontext.NewEncoder(&buf, jsontext.EscapeForHTML(true), jsontext.EscapeForJS(true))
 
-	if err := coder.Encode(v); err != nil {
+	if err := json.MarshalEncode(encoder, v, json.Deterministic(true)); err != nil {
 		// Get log hook from the context to set an error which
 		// will be logged along with access log line.
 		if hook := ctxkit.GetLogErrHook(r.Context()); hook != nil {

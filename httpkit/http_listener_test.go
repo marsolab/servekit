@@ -1,8 +1,12 @@
 package httpkit
 
 import (
+	"context"
+	"encoding/json/v2"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -261,4 +265,31 @@ func TestMountGroup(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		})
 	})
+}
+
+type failingHealthChecker struct{}
+
+func (failingHealthChecker) Health(context.Context) error { return context.DeadlineExceeded }
+
+func TestHealthCheckHandlerJSON(t *testing.T) {
+	for _, tc := range []struct {
+		status  int
+		checker hc.HealthChecker
+	}{
+		{http.StatusOK, hc.NewNopChecker()},
+		{http.StatusServiceUnavailable, failingHealthChecker{}},
+	} {
+		t.Run(http.StatusText(tc.status), func(t *testing.T) {
+			listener := ListenerHTTP{health: tc.checker}
+			w := httptest.NewRecorder()
+			listener.healthCheckHandlerJSON(w, httptest.NewRequest(http.MethodGet, "/health", nil))
+
+			td.Cmp(t, w.Code, tc.status)
+			td.Cmp(t, w.Header().Get("Content-Type"), "application/json; charset=utf-8")
+
+			var body map[string]string
+			td.CmpNoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+			td.Cmp(t, body["status"], fmt.Sprintf("%d %s", tc.status, http.StatusText(tc.status)))
+		})
+	}
 }
