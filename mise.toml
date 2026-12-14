@@ -1,0 +1,23 @@
+[tools]
+go = "1.27"
+golangci-lint = "2.15.0"
+
+[tasks.build]
+description = "Build all packages"
+run = "go build ./..."
+
+[tasks.test]
+description = "Run all tests with coverage"
+run = "go test -cover ./..."
+
+[tasks."test:race"]
+description = "Run all tests with coverage and race detection"
+run = "go test -race -cover ./..."
+
+[tasks.lint]
+description = "Run golangci-lint"
+run = "golangci-lint run --timeout=3m"
+
+[tasks."lint:fix"]
+description = "Apply automatic lint fixes"
+run = "golangci-lint run --timeout=3m --fix"

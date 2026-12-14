@@ -1,61 +1,22 @@
 # Agents
 
+`servekit` is a collection of reusable Go components for building HTTP and gRPC APIs.
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Mise
 
-`servekit` is a collection of reusable Go components for building HTTP and gRPC APIs. The project is under active development (pre-v1.0.0) and may have breaking changes.
+All action on the repo should go to [mise.toml](mise.toml) instead of Makefile. Use mise to learn all the actions like linting, running tests, etc.
 
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Table of Contents](#table-of-contents)
-- [Building and Testing](#building-and-testing)
-- [Architecture](#architecture)
-
-## Code Style
-
-### Comments
+## Code
 
 - All code comments should end with a period.
 - Comments should be clear and concise, explaining the purpose and functionality of the code.
 - Comments should be written in a way that is easy to understand and maintain.
-
-## Building and Testing
-
-### Build Commands
-
-```bash
-# Build all packages.
-go build ./...
-```
-
-### Testing Commands
-
-```bash
-# Run all tests.
-go test ./...
-
-# Run tests with verbose output.
-go test -v ./...
-
-# Run specific test.
-go test -run TestServer_GracefulShutdown ./...
-```
-
-### Linting
-
-```bash
-# Run golangci-lint.
-golangci-lint run
-
-# Run golangci-lint with auto-fix.
-golangci-lint run --fix
-```
-
-The project uses golangci-lint with multiple enabled linters (see `.golangci.yml`). Key linters include: errcheck, govet, gosec, staticcheck, revive, and errorlint.
+- Comments should never be used to justify the agent's mistakes or willingness to avoid heavy work. 
+- Always run `mise run lint` (see `.golangci.yml`) and `mise run test` to check correctness and codestyle/code quality.
 
 ## Architecture
 

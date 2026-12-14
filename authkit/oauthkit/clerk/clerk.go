@@ -36,7 +36,7 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 
 	api := &sdk.ClientConfig{}
-	api.Key = sdk.String(cfg.SecretKey)
+	api.Key = new(cfg.SecretKey)
 	api.HTTPClient = cfg.HTTPClient
 
 	verify := clerkhttp.WithHeaderAuthorization(
@@ -54,10 +54,6 @@ func NewClient(cfg Config) (*Client, error) {
 	)
 
 	return &Client{Users: user.NewClient(api), verify: verify}, nil
-}
-
-func unauthenticated(w http.ResponseWriter, r *http.Request) {
-	httpkit.ErrorHTTP(w, r, errkit.ErrUnauthenticated)
 }
 
 // AuthMiddleware requires a verified Clerk session before invoking the handler.
@@ -90,4 +86,8 @@ func (*Client) Subject(ctx context.Context) string {
 	}
 
 	return claims.Subject
+}
+
+func unauthenticated(w http.ResponseWriter, r *http.Request) {
+	httpkit.ErrorHTTP(w, r, errkit.ErrUnauthenticated)
 }

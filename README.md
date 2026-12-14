@@ -187,10 +187,23 @@ listener := httpkit.NewListenerHTTP(":8080",
 // GET /health returns aggregated health status.
 ```
 
-## Testing
+## Development
+
+Install [mise](https://mise.jdx.dev/), then run these commands from the repository root.
 
 ```bash
-go test ./...
+mise trust
+mise install
+mise run build
+mise run test       # Coverage, as on main.
+mise run test:race  # Coverage and race detection, as on pull requests.
+mise run lint
+```
+
+Use `mise run lint:fix` to apply automatic fixes. To run a single test, use the project's Go toolchain directly.
+
+```bash
+mise exec -- go test -run TestServer_GracefulShutdown .
 ```
 
 The project uses [`go-testdeep`](https://github.com/maxatome/go-testdeep) for assertions and table-driven tests throughout.

@@ -1,0 +1,19 @@
+name: Set up servekit
+description: Install the mise toolchain and cache Go dependencies and build artifacts.
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@v5.5.0
+    - id: go
+      shell: bash
+      run: |
+        echo "version=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
+        echo "modules=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ${{ steps.go.outputs.modules }}
+          ${{ steps.go.outputs.build }}
+          ~/.cache/golangci-lint
+        key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.version }}-${{ github.job }}-${{ hashFiles('go.mod', 'go.sum', 'mise.toml', '.golangci.yml') }}
